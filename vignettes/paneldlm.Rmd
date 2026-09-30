@@ -1,0 +1,151 @@
+---
+title: "Getting started with paneldlm"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Getting started with paneldlm}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7,
+                      fig.height = 3.5)
+```
+
+`paneldlm` fits distributed lag models of a monthly exposure on area-level
+counts, and turns the fit into lag-responses, cumulative effects and
+attributable cases. This vignette walks through an analysis on a simulated
+panel whose true lag-response is known.
+
+```{r}
+library(paneldlm)
+d <- simulate_panel(n_units = 200, n_months = 96, max_lag = 12, seed = 1)
+head(d[, c("unit", "region", "month", "population", "exceed_days", "cases")])
+```
+
+Each row is a unit-month. `exceed_days` is the number of days in the month
+above a pollution threshold; `cases` is the count outcome.
+
+## The panel format
+
+The package needs one row per unit and month, with:
+
+| Role | Example column | Notes |
+|---|---|---|
+| unit id | `unit` | municipality code |
+| month | `month` | `Date` (any day of the month) or an integer month index |
+| outcome | `cases` | counts |
+| population | `population` | enters as `offset(log(population))` |
+| exposure | `exceed_days` | raw monthly values, or pre-built lag columns |
+| fixed effects | `unit`, `region_year`, `region_month` | build interactions as columns |
+| coordinates | `lat`, `lon` | only for Conley standard errors |
+
+Lags are built by matching (unit, month), so a missing month gives `NA`
+rather than silently shifting. If you restrict the fit to later years, build
+the lag columns first with `add_lags()` so the early rows keep their history.
+
+## Fitting
+
+```{r}
+fit <- fit_dlm(
+  d,
+  outcome  = "cases",
+  exposure = lag_block("exceed_days", lags = 1:12, k = 6),
+  lagged_covariates = list(lag_block("temp", lags = 1:12, basis = "ns", k = 3)),
+  id = "unit", time = "month",
+  fe = c("unit", "region_year", "region_month"),
+  offset = "population",
+  conley = conley_control(cutoff = 200)
+)
+fit
+```
+
+The exposure lag-response uses a P-spline with `k = 6` basis functions whose
+smoothness is estimated (fREML); temperature enters as an unpenalized
+natural-spline distributed lag. Unit and region-by-year and region-by-month
+fixed effects are ordinary factor terms.
+
+## Lag-response and cumulative effect
+
+```{r}
+lr <- lag_response(fit, scale = 10)
+head(lr[, c("lag", "rr", "rr_lower", "rr_upper")])
+plot_lag_response(lr)
+```
+
+The effect of 10 more exceedance days in every month of the lag window:
+
+```{r}
+cumulative_effect(fit, scale = 10)[, c("rr", "rr_lower", "rr_upper",
+                                        "avg_pct_change")]
+truth <- attr(d, "truth")
+exp(10 * sum(truth$log_rr[truth$group == "region_A"]))  # true value
+```
+
+## Attributable cases
+
+Cases attributable to all exceedance days (counterfactual: zero days), with
+95% Monte Carlo intervals, overall and by year:
+
+```{r}
+attributable(fit, d, n_draws = 500)[, c("cases_observed", "attributable_cases",
+                                         "af_pct", "af_pct_lower",
+                                         "af_pct_upper")]
+by_year <- attributable(fit, d, by = "year", n_draws = 500)
+by_year[, c("year", "attributable_cases", "afe_pct")]
+```
+
+## Group-specific effects
+
+With `by`, each group gets its own lag-response and penalty.
+`test_heterogeneity()` tests whether the cumulative effects differ, using the
+joint (Conley) covariance across groups.
+
+```{r}
+fit_g <- fit_dlm(
+  d, outcome = "cases",
+  exposure = lag_block("exceed_days", lags = 1:12, k = 6),
+  id = "unit", time = "month",
+  fe = c("unit", "region_year", "region_month"),
+  offset = "population", by = "region",
+  conley = conley_control(cutoff = 200)
+)
+cumulative_effect(fit_g, scale = 10)[, c("group", "rr", "rr_lower", "rr_upper")]
+test_heterogeneity(fit_g)
+```
+
+The simulated effect is the same in every region, so no heterogeneity is
+expected here.
+
+## Checking the method and the power by simulation
+
+`simulate_dlm()` runs a *plasmode* simulation on the real panel: it keeps the
+exposure, population, fixed effects and fitted baseline, plants a known
+lag-response, draws new counts and refits the same model. Its summary gives
+bias, standard-error calibration, confidence-interval coverage and the
+rejection rate. `noise_control()` adds spatially and temporally correlated
+variation, the situation Conley standard errors are designed for.
+
+```{r}
+sim <- simulate_dlm(fit, d, n_sim = 20, theta = 10,
+                    noise = noise_control(sd = 0.15, range_km = 200, rho = 0.5))
+summary(sim)
+```
+
+With correlated noise, the model-based (Bayesian) standard errors are too
+small and their intervals under-cover, while the Conley intervals stay close
+to the nominal level. (Use a few hundred replicates in practice.)
+
+`power_dlm()` repeats this over a range of effect sizes. To ask whether a
+panel could detect the effect estimated for Brazil, pass
+`effect = brazil_pm25_effect` (per exceedance day, lags 1-24) to a fit with
+24 lags. The minimum detectable effect is returned as an attribute.
+
+```{r, eval = FALSE}
+pw <- power_dlm(fit_24_lags, panel, effect = brazil_pm25_effect,
+                scales = c(0, 0.5, 1, 2), n_sim = 100, per = 14, theta = 10)
+attr(pw, "mde_rr")
+```
+
+`inst/simulations/validation_brazil.R` is the validation study of the
+method on the Brazil panel.
