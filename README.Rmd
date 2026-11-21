@@ -91,8 +91,9 @@ cumulative_effect(fit, scale = 14)[, c("rr", "rr_lower", "rr_upper",
                                         "avg_pct_change")]
 ```
 
-Attributable cases and fractions by year. The first year (2010) has no
-complete 12-month exposure history, so none of its rows enter the fit:
+Attributable cases and fractions by year, over the unit-months used in the
+fit. The first year (2010) has no complete 12-month exposure history, so it
+is not in the fit:
 
 ```{r attributable}
 af <- attributable(fit, d, by = "year")

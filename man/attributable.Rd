@@ -46,7 +46,12 @@ example 0.80) for plots with inner and outer intervals.}
 \item{vcov}{Covariance type, see \code{\link[=vcov.paneldlm]{vcov.paneldlm()}}.}
 
 \item{rows}{Optional logical or integer index selecting the rows of \code{data}
-to use (default all rows with an observed outcome and complete lags).}
+to use. By default, the rows used in the fit, so that attributable cases
+and fractions refer to the same unit-months as the model (rows dropped
+from the fit for a missing covariate or lagged covariate are left out
+too). This requires \code{data} to be the data frame passed to \code{\link[=fit_dlm]{fit_dlm()}};
+if its number of rows differs, all rows with an observed outcome and
+complete exposure lags are used, with a warning.}
 }
 \value{
 A data frame with one row per reporting group: the \code{by} columns,

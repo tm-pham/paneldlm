@@ -44,7 +44,12 @@
 #'   example 0.80) for plots with inner and outer intervals.
 #' @param vcov Covariance type, see [vcov.paneldlm()].
 #' @param rows Optional logical or integer index selecting the rows of `data`
-#'   to use (default all rows with an observed outcome and complete lags).
+#'   to use. By default, the rows used in the fit, so that attributable cases
+#'   and fractions refer to the same unit-months as the model (rows dropped
+#'   from the fit for a missing covariate or lagged covariate are left out
+#'   too). This requires `data` to be the data frame passed to [fit_dlm()];
+#'   if its number of rows differs, all rows with an observed outcome and
+#'   complete exposure lags are used, with a warning.
 #'
 #' @return A data frame with one row per reporting group: the `by` columns,
 #'   `n_obs`, `n_obs_dropped`, `cases_observed`, `cases_exposed`,
@@ -68,6 +73,17 @@ attributable <- function(fit, data, by = NULL, counterfactual = 0,
   terms <- fit$exposure$terms
   data <- as.data.frame(data)
   check_columns(data, c(spec$outcome, spec$id, spec$by, by))
+  if (is.null(rows)) {
+    if (nrow(data) == fit$fit_info$n_rows_data) {
+      rows <- fit$fit_info$used_rows
+    } else {
+      warning("`data` has ", nrow(data), " rows but the fit was based on ",
+              fit$fit_info$n_rows_data, ", so the rows used in the fit ",
+              "cannot be identified. Using all rows with an observed outcome ",
+              "and complete exposure lags; pass `rows` to select them.",
+              call. = FALSE)
+    }
+  }
 
   # Exposure histories, observed and counterfactual. Lags are built on the
   # full data before `rows` is applied, so selected rows keep their history.

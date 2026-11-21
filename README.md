@@ -108,23 +108,23 @@ cumulative_effect(fit, scale = 14)[, c("rr", "rr_lower", "rr_upper",
 #> 1 1.372432 1.304273 1.444154       2.673313
 ```
 
-Attributable cases and fractions by year. The first year (2010) has no
-complete 12-month exposure history, so none of its rows enter the fit:
+Attributable cases and fractions by year, over the unit-months used in
+the fit. The first year (2010) has no complete 12-month exposure
+history, so it is not in the fit:
 
 ``` r
 af <- attributable(fit, d, by = "year")
 af[, c("year", "cases_observed", "attributable_cases", "af_pct", "afe_pct")]
-#>    year cases_observed attributable_cases   af_pct  afe_pct
-#> 1  2010              0              0.000       NA       NA
-#> 2  2011          60219           1352.866 2.246577 2.246577
-#> 3  2012          62135           2108.678 3.393704 3.393704
-#> 4  2013          63095           2186.430 3.465299 3.465299
-#> 5  2014          64592           2138.948 3.311474 3.311474
-#> 6  2015          65929           2231.231 3.384293 3.384293
-#> 7  2016          67391           2406.208 3.570518 3.570518
-#> 8  2017          68298           1743.063 2.552143 2.552143
-#> 9  2018          69494           2502.302 3.600745 3.600745
-#> 10 2019          71003           2218.139 3.124008 3.124008
+#>   year cases_observed attributable_cases   af_pct  afe_pct
+#> 1 2011          60219           1352.866 2.246577 2.246577
+#> 2 2012          62135           2108.678 3.393704 3.393704
+#> 3 2013          63095           2186.430 3.465299 3.465299
+#> 4 2014          64592           2138.948 3.311474 3.311474
+#> 5 2015          65929           2231.231 3.384293 3.384293
+#> 6 2016          67391           2406.208 3.570518 3.570518
+#> 7 2017          68298           1743.063 2.552143 2.552143
+#> 8 2018          69494           2502.302 3.600745 3.600745
+#> 9 2019          71003           2218.139 3.124008 3.124008
 ```
 
 See `vignette("paneldlm")` for a full walk-through.

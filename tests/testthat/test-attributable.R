@@ -10,7 +10,33 @@ test_that("point estimate matches the plug-in formula", {
   expect_equal(a$attributable_cases, an)
   expect_equal(a$af_pct, 100 * an / sum(d$cases[ok]))
   expect_equal(a$n_obs, sum(ok))
-  expect_equal(a$n_obs_dropped, sum(!ok))
+  # By default only the rows used in the fit are selected.
+  expect_equal(a$n_obs_dropped, 0)
+})
+
+test_that("by default the rows match those used in the fit", {
+  d <- sim_small()
+  # Temperature lags reach further back than exposure lags, so the fit drops
+  # months 13-24 although their exposure lags are complete.
+  fit <- fit_dlm(d, outcome = "cases",
+                 exposure = lag_block("exceed_days", lags = 1:12, k = 6),
+                 lagged_covariates = list(lag_block("temp", lags = 1:24,
+                                                    basis = "ns", k = 3)),
+                 id = "unit", time = "month",
+                 fe = c("unit", "region_year", "region_month"),
+                 offset = "population")
+  a <- attributable(fit, d, n_draws = 50)
+  expect_equal(a$n_obs, fit$fit_info$n_obs)
+  expect_equal(a$cases_observed, sum(d$cases[fit$fit_info$used_rows]))
+  # Explicit rows still override the default.
+  all_rows <- attributable(fit, d, n_draws = 50, rows = seq_len(nrow(d)))
+  expect_gt(all_rows$n_obs, a$n_obs)
+})
+
+test_that("data that differ from the fit's data give a warning", {
+  d <- sim_small()
+  expect_warning(attributable(fit_small(), d[-1, ], n_draws = 20),
+                 "cannot be identified")
 })
 
 test_that("denominators nest: AF <= AFE (unit ever) <= AFE", {
@@ -34,7 +60,8 @@ test_that("reporting groups add up to the overall total", {
   by_year <- attributable(fit, d, by = "year", n_draws = 100)
   expect_equal(sum(by_year$attributable_cases), overall$attributable_cases)
   expect_equal(sum(by_year$cases_observed), overall$cases_observed)
-  expect_equal(by_year$year, sort(unique(d$year)))
+  # Only years in the fit: the first year has no complete exposure history.
+  expect_equal(by_year$year, sort(unique(d$year[fit$fit_info$used_rows])))
   two_way <- attributable(fit, d, by = c("region", "year"), n_draws = 50)
   expect_equal(sum(two_way$attributable_cases), overall$attributable_cases)
 })
