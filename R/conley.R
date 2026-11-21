@@ -5,10 +5,13 @@
 #'
 #' The estimator is a sandwich \eqn{V = A M A} restricted to the exposure
 #' coefficients \eqn{\gamma}:
-#' * bread \eqn{A}: the exposure block of the Bayesian posterior covariance
-#'   of the `bam()` fit (`Vp`, or `Vc` with `unconditional = TRUE`). For a
-#'   penalized fit the posterior covariance is well conditioned, whereas the
-#'   frequentist inverse Hessian is close to singular (Marra and Wood 2012).
+#' * bread \eqn{A}: the exposure block of the inverse penalized Hessian
+#'   \eqn{H^{-1} = (X^\top W X + S_\lambda)^{-1}}, taken from the Bayesian
+#'   posterior covariance `Vp` of the `bam()` fit divided by the scale
+#'   parameter (1 for Poisson and negative binomial families, the estimated
+#'   dispersion for quasi families). For a penalized fit it is well
+#'   conditioned, whereas the unpenalized inverse Hessian is close to
+#'   singular (Marra and Wood 2012).
 #' * meat \eqn{M = \sum_{a,b} K(d_{ab}) s_a s_b^\top}: GLM scores
 #'   \eqn{s_i = \tilde z_i\,(y_i - \mu_i)\,\mu'(\eta_i) / V(\mu_i)} summed
 #'   within each location first, with a uniform kernel \eqn{K = 1\{d_{ab} \le
@@ -32,8 +35,6 @@
 #' @param cutoff Distance cutoff in km.
 #' @param lat,lon Names of the latitude and longitude columns (decimal
 #'   degrees, typically the unit centroid).
-#' @param unconditional Use the smoothing-parameter-corrected posterior `Vc`
-#'   as the bread instead of `Vp`.
 #' @param chunk_size Locations per block when applying the kernel; lower it
 #'   to reduce memory.
 #'
@@ -47,12 +48,10 @@
 #'
 #' @return A list of class `paneldlm_conley`.
 #' @export
-conley_control <- function(cutoff, lat = "lat", lon = "lon",
-                           unconditional = FALSE, chunk_size = 1000) {
+conley_control <- function(cutoff, lat = "lat", lon = "lon", chunk_size = 1000) {
   stopifnot(is.numeric(cutoff), length(cutoff) == 1, cutoff > 0)
   structure(
-    list(cutoff = cutoff, lat = lat, lon = lon,
-         unconditional = unconditional, chunk_size = chunk_size),
+    list(cutoff = cutoff, lat = lat, lon = lon, chunk_size = chunk_size),
     class = "paneldlm_conley"
   )
 }
@@ -168,8 +167,10 @@ conley_vcov <- function(model, coef_names, X_blk, lat, lon, control) {
          "in the fit.", call. = FALSE)
   }
 
-  bread <- stats::vcov(model, unconditional = control$unconditional)
-  bread <- bread[coef_names, coef_names, drop = FALSE]
+  # Vp = scale * H^-1. The scores carry no scale, so the bread must be H^-1;
+  # using Vp itself would inflate the variance by scale^2 for quasi families.
+  scale <- model$sig2 %||% 1
+  bread <- stats::vcov(model)[coef_names, coef_names, drop = FALSE] / scale
 
   scores <- X_blk * glm_score_factor(model)
 

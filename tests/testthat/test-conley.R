@@ -45,8 +45,9 @@ expect_same_vcov <- function(object, expected, tolerance = 1e-6) {
                tolerance = tolerance, ignore_attr = TRUE)
 }
 
-fit_conley <- function(d, exposure, cutoff, temp_block = NULL) {
-  fit_dlm(d, outcome = "cases", exposure = exposure,
+fit_conley <- function(d, exposure, cutoff, temp_block = NULL,
+                       family = poisson()) {
+  fit_dlm(d, outcome = "cases", exposure = exposure, family = family,
           lagged_covariates = if (is.null(temp_block)) list() else
             list(lag_block("temp", lags = temp_block$lags,
                            basis = temp_block$basis, k = temp_block$k,
@@ -74,19 +75,33 @@ test_that("a tiny cutoff reduces to clustering by location", {
   expect_equal(attr(vcov(fit), "n_locations"), length(unique(d$unit)))
 })
 
-test_that("unpenalized fit with a tiny cutoff matches sandwich::vcovCL", {
-  skip_if_not_installed("sandwich")
-  d <- sim_small()
+# Unpenalized fit at a tiny cutoff: Conley = clustering by unit, so the
+# result must equal sandwich::vcovCL() on the equivalent glm.
+expect_matches_vcovcl <- function(d, family) {
   exposure <- lag_block("exceed_days", lags = 1:12, basis = "ns", k = 4)
-  fit <- fit_conley(d, exposure, 1e-6)
+  fit <- fit_conley(d, exposure, 1e-6, family = family)
   used <- fit$fit_info$used_rows
   dd <- d[used, ]
   dd$Z <- I(lag_matrix(d, "exceed_days", 1:12, "unit", "month")[used, ] %*%
               exposure$B)
   g <- glm(cases ~ 0 + Z + temp + factor(unit) + factor(region_year) +
              factor(region_month) + offset(log(population)),
-           data = dd, family = poisson())
+           data = dd, family = family)
   V_cl <- sandwich::vcovCL(g, cluster = ~unit, type = "HC0",
                            cadjust = FALSE)[1:4, 1:4]
   expect_same_vcov(vcov(fit), V_cl, tolerance = 1e-5)
+}
+
+test_that("unpenalized fit with a tiny cutoff matches sandwich::vcovCL", {
+  skip_if_not_installed("sandwich")
+  expect_matches_vcovcl(sim_small(), poisson())
+})
+
+test_that("Conley SEs do not scale with the dispersion of quasi families", {
+  # Vp includes the estimated dispersion; the bread must not.
+  skip_if_not_installed("sandwich")
+  d <- sim_small()
+  set.seed(2)
+  d$cases <- stats::rnbinom(nrow(d), mu = pmax(d$cases, 0.1), size = 3)
+  expect_matches_vcovcl(d, quasipoisson())
 })

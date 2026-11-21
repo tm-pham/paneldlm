@@ -4,22 +4,13 @@
 \alias{conley_control}
 \title{Conley spatial HAC settings}
 \usage{
-conley_control(
-  cutoff,
-  lat = "lat",
-  lon = "lon",
-  unconditional = FALSE,
-  chunk_size = 1000
-)
+conley_control(cutoff, lat = "lat", lon = "lon", chunk_size = 1000)
 }
 \arguments{
 \item{cutoff}{Distance cutoff in km.}
 
 \item{lat, lon}{Names of the latitude and longitude columns (decimal
 degrees, typically the unit centroid).}
-
-\item{unconditional}{Use the smoothing-parameter-corrected posterior \code{Vc}
-as the bread instead of \code{Vp}.}
 
 \item{chunk_size}{Locations per block when applying the kernel; lower it
 to reduce memory.}
@@ -35,10 +26,13 @@ HAC standard errors for the exposure lag coefficients.
 The estimator is a sandwich \eqn{V = A M A} restricted to the exposure
 coefficients \eqn{\gamma}:
 \itemize{
-\item bread \eqn{A}: the exposure block of the Bayesian posterior covariance
-of the \code{bam()} fit (\code{Vp}, or \code{Vc} with \code{unconditional = TRUE}). For a
-penalized fit the posterior covariance is well conditioned, whereas the
-frequentist inverse Hessian is close to singular (Marra and Wood 2012).
+\item bread \eqn{A}: the exposure block of the inverse penalized Hessian
+\eqn{H^{-1} = (X^\top W X + S_\lambda)^{-1}}, taken from the Bayesian
+posterior covariance \code{Vp} of the \code{bam()} fit divided by the scale
+parameter (1 for Poisson and negative binomial families, the estimated
+dispersion for quasi families). For a penalized fit it is well
+conditioned, whereas the unpenalized inverse Hessian is close to
+singular (Marra and Wood 2012).
 \item meat \eqn{M = \sum_{a,b} K(d_{ab}) s_a s_b^\top}: GLM scores
 \eqn{s_i = \tilde z_i\,(y_i - \mu_i)\,\mu'(\eta_i) / V(\mu_i)} summed
 within each location first, with a uniform kernel \eqn{K = 1\{d_{ab} \le
