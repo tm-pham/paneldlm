@@ -147,5 +147,5 @@ pw <- power_dlm(fit_24_lags, panel, effect = brazil_pm25_effect,
 attr(pw, "mde_rr")
 ```
 
-`inst/simulations/validation_brazil.R` is the validation study of the
-method on the Brazil panel.
+The validation of the method on the Brazil panel, using `simulate_dlm()`, is
+reported in the supplementary material of the paper.

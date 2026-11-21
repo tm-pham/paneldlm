@@ -5,5 +5,3 @@
 ^\.github$
 ^tests/testthat/_snaps$
 ^data-raw$
-^inst/simulations/Appendix_simulation_studies\.docx$
-^inst/simulations/make_appendix\.js$

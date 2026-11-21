@@ -122,10 +122,10 @@ See `vignette("paneldlm")` for a full walk-through.
 The functions reproduce the original implementation in
 `tb-wildfire-pm25/code/functions/` (`fit_dlm()`, `vcov_conley_bam()`,
 `extract_lag_response_bam()`, `attributable_paf_bam()`) to numerical
-precision. `inst/validation/compare_brazil_original.R` refits a subset of the
-Brazil panel with both and compares coefficients, Conley covariance,
-lag-response and attributable fractions. `tests/testthat/test-brazil-reference.R`
-checks the basis and lag-response against the saved main-model results.
+precision; this was checked by refitting a subset of the Brazil panel with
+both and comparing coefficients, Conley covariance, lag-response and
+attributable fractions. `tests/testthat/test-brazil-reference.R` checks the
+basis and lag-response against the saved main-model results.
 
 Column names of `attributable()` map to the manuscript as follows:
 `af_pct` = `paf`, `afe_pct` = `paf_exposed` (the reported AFE),
@@ -133,14 +133,16 @@ Column names of `attributable()` map to the manuscript as follows:
 
 ## Validation
 
-`inst/simulations/validation_brazil.R` is a simulation study on the real
-Brazil panel (fire-affected states, main-model specification). It keeps the
-observed exposure, population and covariates, replaces the TB counts with
-counts simulated under a known PM2.5 effect, and refits the model to each
-simulated data set. Because the true effect is known, this measures type I
-error, bias and coverage of the Bayesian and Conley intervals, and coverage of the
+The method was validated by a simulation study on the real Brazil panel
+(fire-affected states, main-model specification). It keeps the observed
+exposure, population and covariates, replaces the TB counts with counts
+simulated under a known PM2.5 effect, and refits the model to each simulated
+data set. Because the true effect is known, this measures type I error, bias
+and coverage of the Bayesian and Conley intervals, and coverage of the
 attributable-case intervals, with and without overdispersion and correlated
-noise. Summary and figures: `inst/simulations/VALIDATION.md`.
+noise. The results are reported in the supplementary material of the paper;
+the simulation code needs the Brazil panel, which is not distributed, and is
+kept outside this package.
 
 ## References
 
