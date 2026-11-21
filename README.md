@@ -82,18 +82,18 @@ Lag-specific rate ratios for 14 more exceedance days in a month:
 lr <- lag_response(fit, scale = 14)
 lr[, c("lag", "rr", "rr_lower", "rr_upper")]
 #>    lag       rr  rr_lower rr_upper
-#> 1    1 1.026705 1.0066485 1.047161
-#> 2    2 1.040262 1.0259943 1.054728
-#> 3    3 1.049876 1.0381343 1.061751
-#> 4    4 1.053870 1.0418411 1.066037
-#> 5    5 1.050651 1.0374410 1.064029
-#> 6    6 1.040757 1.0264476 1.055266
-#> 7    7 1.027842 1.0126004 1.043312
-#> 8    8 1.015695 1.0007084 1.030906
-#> 9    9 1.007679 0.9953470 1.020164
-#> 10  10 1.004001 0.9955052 1.012569
-#> 11  11 1.002914 0.9942163 1.011687
-#> 12  12 1.002676 0.9885601 1.016993
+#> 1    1 1.026705 1.0175133 1.035980
+#> 2    2 1.040262 1.0305018 1.050115
+#> 3    3 1.049876 1.0383977 1.061482
+#> 4    4 1.053870 1.0423287 1.065538
+#> 5    5 1.050651 1.0415529 1.059828
+#> 6    6 1.040757 1.0355397 1.046000
+#> 7    7 1.027842 1.0229172 1.032790
+#> 8    8 1.015695 1.0081892 1.023257
+#> 9    9 1.007679 0.9996634 1.015759
+#> 10  10 1.004001 0.9971276 1.010921
+#> 11  11 1.002914 0.9950583 1.010831
+#> 12  12 1.002676 0.9894974 1.016030
 plot_lag_response(lr)
 ```
 
@@ -105,7 +105,7 @@ Cumulative effect over lags 1-12:
 cumulative_effect(fit, scale = 14)[, c("rr", "rr_lower", "rr_upper",
                                         "avg_pct_change")]
 #>         rr rr_lower rr_upper avg_pct_change
-#> 1 1.372432 1.271859 1.480958       2.673313
+#> 1 1.372432 1.304273 1.444154       2.673313
 ```
 
 Attributable cases and fractions by year. The first year (2010) has no
@@ -147,13 +147,22 @@ See `vignette("paneldlm")` for a full walk-through.
 
 ## Relation to the Brazil analysis code
 
-The functions reproduce the original implementation in
+The functions are based on the original implementation in
 `tb-wildfire-pm25/code/functions/` (`fit_dlm()`, `vcov_conley_bam()`,
-`extract_lag_response_bam()`, `attributable_paf_bam()`) to numerical
-precision; this was checked by refitting a subset of the Brazil panel
-with both and comparing coefficients, Conley covariance, lag-response
-and attributable fractions. `tests/testthat/test-brazil-reference.R`
-checks the basis and lag-response against the saved main-model results.
+`extract_lag_response_bam()`, `attributable_paf_bam()`), with two
+corrections:
+
+- Natural-spline (`basis = "ns"`) lag bases include an intercept.
+  Without it the lag-response of the lagged covariate (e.g. temperature)
+  is forced to zero at the first lag.
+- The Conley meat uses the exposure columns after partialling out the
+  other model terms (fixed effects, covariates, lagged covariates),
+  which makes it the exposure block of the full sandwich. Raw exposure
+  columns include variation absorbed by the fixed effects and gave
+  standard errors that were too large.
+
+`tests/testthat/test-brazil-reference.R` checks the P-spline basis and
+lag-response against the saved main-model results.
 
 Column names of `attributable()` map to the manuscript as follows:
 `af_pct` = `paf`, `afe_pct` = `paf_exposed` (the reported AFE),

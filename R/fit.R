@@ -162,8 +162,12 @@ fit_dlm <- function(data, outcome, exposure, id, time,
   if (!is.null(conley)) {
     if (verbose) message("Computing Conley spatial HAC covariance")
     X_blk <- do.call(cbind, lapply(exp_terms$term, function(tm) {
-      as.matrix(model$model[[tm]])
+      matrix(as.numeric(unclass(model$model[[tm]])), nrow = length(model$y))
     }))
+    X_blk <- partial_out_exposure(model, X_blk, fe = fe,
+                                  covariates = covariates,
+                                  lc_terms = lc_terms$term,
+                                  lc_blocks = lagged_covariates)
     vc$conley <- conley_vcov(
       model, exp_coefs, X_blk,
       lat = data[[conley$lat]][used_rows],

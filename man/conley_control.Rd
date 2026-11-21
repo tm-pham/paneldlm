@@ -40,11 +40,20 @@ of the \code{bam()} fit (\code{Vp}, or \code{Vc} with \code{unconditional = TRUE
 penalized fit the posterior covariance is well conditioned, whereas the
 frequentist inverse Hessian is close to singular (Marra and Wood 2012).
 \item meat \eqn{M = \sum_{a,b} K(d_{ab}) s_a s_b^\top}: GLM scores
-\eqn{s_i = x_i\,(y_i - \mu_i)\,\mu'(\eta_i) / V(\mu_i)} summed within
-each location first, with a uniform kernel \eqn{K = 1\{d_{ab} \le
+\eqn{s_i = \tilde z_i\,(y_i - \mu_i)\,\mu'(\eta_i) / V(\mu_i)} summed
+within each location first, with a uniform kernel \eqn{K = 1\{d_{ab} \le
   \mathrm{cutoff}\}} on haversine distance. For a Poisson log-link model the
-score is \eqn{x_i (y_i - \mu_i)}.
+score is \eqn{\tilde z_i (y_i - \mu_i)}.
 }
+
+Here \eqn{\tilde z_i} is the exposure design row after partialling out all
+other model terms (fixed effects, covariates and lagged covariates) by
+weighted least squares with the fit's working weights, using the fitted
+smoothing parameters for penalized lagged covariates. With this, \eqn{A M A}
+is exactly the exposure block of the full sandwich \eqn{H^{-1} M_{full}
+H^{-1}} of the penalized fit (Frisch-Waugh). Using the raw exposure columns
+instead would include variation that the fixed effects absorb, such as
+seasonal exposure patterns.
 
 Summing scores within a location before applying the kernel lets every
 month of a unit correlate with every month of each unit within the cutoff,

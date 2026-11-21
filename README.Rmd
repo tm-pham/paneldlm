@@ -119,13 +119,22 @@ See `vignette("paneldlm")` for a full walk-through.
 
 ## Relation to the Brazil analysis code
 
-The functions reproduce the original implementation in
+The functions are based on the original implementation in
 `tb-wildfire-pm25/code/functions/` (`fit_dlm()`, `vcov_conley_bam()`,
-`extract_lag_response_bam()`, `attributable_paf_bam()`) to numerical
-precision; this was checked by refitting a subset of the Brazil panel with
-both and comparing coefficients, Conley covariance, lag-response and
-attributable fractions. `tests/testthat/test-brazil-reference.R` checks the
-basis and lag-response against the saved main-model results.
+`extract_lag_response_bam()`, `attributable_paf_bam()`), with two
+corrections:
+
+- Natural-spline (`basis = "ns"`) lag bases include an intercept. Without it
+  the lag-response of the lagged covariate (e.g. temperature) is forced to
+  zero at the first lag.
+- The Conley meat uses the exposure columns after partialling out the other
+  model terms (fixed effects, covariates, lagged covariates), which makes it
+  the exposure block of the full sandwich. Raw exposure columns include
+  variation absorbed by the fixed effects and gave standard errors that were
+  too large.
+
+`tests/testthat/test-brazil-reference.R` checks the P-spline basis and
+lag-response against the saved main-model results.
 
 Column names of `attributable()` map to the manuscript as follows:
 `af_pct` = `paf`, `afe_pct` = `paf_exposed` (the reported AFE),
