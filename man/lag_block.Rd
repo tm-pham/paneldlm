@@ -49,7 +49,8 @@ term.
 \item \code{basis = "ps"}: P-spline of dimension \code{k} with a second-order difference
 penalty, estimated by fREML through \code{mgcv::bam(paraPen = )}.
 \item \code{basis = "ns"}: unpenalized natural cubic spline with \code{k} degrees of
-freedom and boundary knots at the ends of the lag range.
+freedom (intercept included) and boundary knots at the ends of the lag
+range, so the lag-response is free at every lag, including the first.
 }
 }
 \examples{

@@ -17,6 +17,18 @@ test_that("bases have the requested dimensions", {
   expect_null(ns$S)
 })
 
+test_that("a natural-spline basis leaves the first lag free", {
+  # Without an intercept every ns() column is zero at the first lag, which
+  # forces beta(first lag) = 0.
+  ns <- lag_block("x", lags = 1:12, basis = "ns", k = 3)
+  expect_gt(max(abs(ns$B[1, ])), 0.1)
+  # The basis spans constant and linear lag-responses.
+  for (target in list(rep(1, 12), 1:12)) {
+    resid <- stats::lm.fit(ns$B, target)$residuals
+    expect_lt(max(abs(resid)), 1e-10)
+  }
+})
+
 test_that("a P-spline basis reproduces any constant lag-response", {
   # Rows of a B-spline basis sum to one, so gamma = c * 1 gives beta(l) = c.
   ps <- lag_block("x", lags = 3:18, k = 7)

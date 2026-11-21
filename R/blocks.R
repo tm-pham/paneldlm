@@ -13,7 +13,8 @@
 #' * `basis = "ps"`: P-spline of dimension `k` with a second-order difference
 #'   penalty, estimated by fREML through `mgcv::bam(paraPen = )`.
 #' * `basis = "ns"`: unpenalized natural cubic spline with `k` degrees of
-#'   freedom and boundary knots at the ends of the lag range.
+#'   freedom (intercept included) and boundary knots at the ends of the lag
+#'   range, so the lag-response is free at every lag, including the first.
 #'
 #' @param var Name of a raw monthly column to lag. Give either `var` or `cols`.
 #' @param cols Names of pre-built lag columns, ordered as `lags`. Useful when
@@ -95,7 +96,10 @@ build_lag_basis <- function(lags, basis, k) {
     S <- sc$S[[1]]
     stopifnot(ncol(B) == k, identical(dim(S), c(as.integer(k), as.integer(k))))
   } else {
-    B <- splines::ns(lags, df = k, Boundary.knots = range(lags))
+    # intercept = TRUE: without it every column is zero at the first lag,
+    # which would force the lag-response to zero there.
+    B <- splines::ns(lags, df = k, intercept = TRUE,
+                     Boundary.knots = range(lags))
     B <- matrix(as.numeric(B), nrow = length(lags))
     S <- NULL
   }
