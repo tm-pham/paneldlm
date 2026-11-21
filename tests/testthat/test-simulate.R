@@ -51,11 +51,29 @@ test_that("correlated noise has multiplicative mean one", {
 
 test_that("power_dlm reports power by effect scale", {
   d <- sim_small()
-  p <- power_dlm(fit_small(), d, scales = c(0, 1), n_sim = 2, per = 10)
+  # Unsorted input is run in increasing order.
+  p <- power_dlm(fit_small(), d, scales = c(1, 0), n_sim = 2, per = 10)
   expect_equal(p$effect_scale, c(0, 1))
   expect_true(all(c("power_bayes", "power_conley", "true_cum_rr") %in% names(p)))
   expect_equal(p$true_cum_rr[1], 1)
-  expect_true("mde_scale" %in% names(attributes(p)))
+  expect_true(all(c("mde_scale", "mde_status") %in% names(attributes(p))))
+})
+
+test_that("the minimum detectable effect is interpolated or flagged", {
+  mde <- paneldlm:::mde_from_power
+  # Between scales 0.5 (power 0.6) and 1 (power 1): 0.5 + 0.5 * 0.2 / 0.4.
+  r <- mde(c(0, 0.5, 1, 2), c(0.05, 0.6, 1, 1), 0.8)
+  expect_equal(r$scale, 0.75)
+  expect_equal(r$status, "interpolated")
+  # The smallest scale run already has enough power: only an upper bound.
+  r <- mde(c(1, 2), c(0.95, 1), 0.8)
+  expect_equal(r$scale, 1)
+  expect_equal(r$status, "upper_bound")
+  # Never reached.
+  r <- mde(c(0, 1), c(0.05, 0.5), 0.8)
+  expect_true(is.na(r$scale))
+  expect_equal(r$status, "not_reached")
+  expect_error(mde(c(1, 0), c(0.9, 0.05), 0.8))
 })
 
 test_that("the Brazil reference effect is the published cumulative RR", {

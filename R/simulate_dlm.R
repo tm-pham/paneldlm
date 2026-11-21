@@ -308,7 +308,11 @@ print.paneldlm_sim <- function(x, ...) print(summary(x), ...)
 #' the share of replicates in which the cumulative effect is significant
 #' (two-sided, at `1 - ci_level`) and the coverage. The minimum detectable
 #' effect is the smallest effect scale with power `target`, interpolated
-#' linearly between the scales run.
+#' linearly between the neighbouring scales run (they are sorted first).
+#' If the smallest scale run already reaches `target`, the true minimum
+#' detectable effect may be smaller and the value is only an upper bound;
+#' include `0` or smaller scales to bracket it. Attribute `"mde_status"`
+#' says which case applies.
 #'
 #' Typical use: fit the model of interest to a candidate country's panel
 #' (the estimate itself does not matter), then ask whether it could detect
@@ -324,10 +328,13 @@ print.paneldlm_sim <- function(x, ...) print(summary(x), ...)
 #'   `true_cum_rr` (cumulative rate ratio per `per` units), and power and
 #'   coverage for the Bayesian and (if the fit has them) Conley standard
 #'   errors. The minimum detectable scale and rate ratio are in attributes
-#'   `"mde_scale"` and `"mde_rr"`.
+#'   `"mde_scale"` and `"mde_rr"`, and `"mde_status"` is `"interpolated"`,
+#'   `"upper_bound"` (the smallest scale run already reached `target`) or
+#'   `"not_reached"` (no scale reached it; `mde_scale` is `NA`).
 #' @export
 power_dlm <- function(fit, data, effect = NULL, scales = c(0, 0.5, 1, 1.5, 2),
                       n_sim = 100, per = 1, target = 0.8, ...) {
+  scales <- sort(unique(scales))
   rows <- lapply(scales, function(s) {
     sm <- summary(simulate_dlm(fit, data, n_sim = n_sim, effect = effect,
                                effect_scale = s, ...))
@@ -342,23 +349,32 @@ power_dlm <- function(fit, data, effect = NULL, scales = c(0, 0.5, 1, 1.5, 2),
   })
   out <- do.call(rbind, rows)
   pw <- out[[if ("power_conley" %in% names(out)) "power_conley" else "power_bayes"]]
-  mde <- NA_real_
-  above <- which(pw >= target & out$effect_scale > 0)
-  if (length(above)) {
-    i <- above[1]
-    if (i > 1 && pw[i - 1] < target) {
-      mde <- out$effect_scale[i - 1] + (target - pw[i - 1]) /
-        (pw[i] - pw[i - 1]) * (out$effect_scale[i] - out$effect_scale[i - 1])
-    } else {
-      mde <- out$effect_scale[i]
-    }
-  }
+  mde_res <- mde_from_power(out$effect_scale, pw, target)
+  mde <- mde_res$scale
   beta <- if (is.null(effect)) {
     as.vector(fit$exposure$block$B %*%
                 fit$coefficients[fit$exposure$terms$coef_names[[1]]])
   } else effect
   attr(out, "mde_scale") <- mde
   attr(out, "mde_rr") <- if (is.na(mde)) NA_real_ else exp(per * mde * sum(beta))
+  attr(out, "mde_status") <- mde_res$status
   attr(out, "target") <- target
   out
+}
+
+# Smallest effect scale with power >= target, from power at sorted scales:
+# linear interpolation between the last scale below target and the first at
+# or above it. If the smallest scale run already reaches target, that scale
+# is only an upper bound. Scale 0 (no effect) never counts as detectable.
+mde_from_power <- function(scales, power, target) {
+  stopifnot(length(scales) == length(power), !is.unsorted(scales))
+  above <- which(power >= target & scales > 0)
+  if (length(above) == 0) return(list(scale = NA_real_, status = "not_reached"))
+  i <- above[1]
+  if (i == 1 || power[i - 1] >= target) {
+    return(list(scale = scales[i], status = "upper_bound"))
+  }
+  frac <- (target - power[i - 1]) / (power[i] - power[i - 1])
+  list(scale = scales[i - 1] + frac * (scales[i] - scales[i - 1]),
+       status = "interpolated")
 }

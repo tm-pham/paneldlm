@@ -41,14 +41,20 @@ A data frame with one row per scale: \code{effect_scale},
 \code{true_cum_rr} (cumulative rate ratio per \code{per} units), and power and
 coverage for the Bayesian and (if the fit has them) Conley standard
 errors. The minimum detectable scale and rate ratio are in attributes
-\code{"mde_scale"} and \code{"mde_rr"}.
+\code{"mde_scale"} and \code{"mde_rr"}, and \code{"mde_status"} is \code{"interpolated"},
+\code{"upper_bound"} (the smallest scale run already reached \code{target}) or
+\code{"not_reached"} (no scale reached it; \code{mde_scale} is \code{NA}).
 }
 \description{
 Runs \code{\link[=simulate_dlm]{simulate_dlm()}} for a range of effect sizes and reports, for each,
 the share of replicates in which the cumulative effect is significant
 (two-sided, at \code{1 - ci_level}) and the coverage. The minimum detectable
 effect is the smallest effect scale with power \code{target}, interpolated
-linearly between the scales run.
+linearly between the neighbouring scales run (they are sorted first).
+If the smallest scale run already reaches \code{target}, the true minimum
+detectable effect may be smaller and the value is only an upper bound;
+include \code{0} or smaller scales to bracket it. Attribute \code{"mde_status"}
+says which case applies.
 }
 \details{
 Typical use: fit the model of interest to a candidate country's panel
