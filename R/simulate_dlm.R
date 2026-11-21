@@ -237,6 +237,7 @@ summary.paneldlm_sim <- function(object, ...) {
   r <- object$results
   ok <- !is.na(r$estimate)
   z <- object$settings$z
+  ci_level <- object$settings$ci_level
   truth <- object$truth$cumulative
   types <- c("bayes", if (object$settings$conley) "conley")
   cum <- do.call(rbind, lapply(types, function(type) {
@@ -254,7 +255,7 @@ summary.paneldlm_sim <- function(object, ...) {
       se_ratio = mean(se) / stats::sd(est),
       coverage = mean(abs(est - truth) <= z * se),
       rejection_rate = mean(abs(est) > z * se),
-      coverage_mc_se = sqrt(0.95 * 0.05 / sum(ok))
+      coverage_mc_se = sqrt(ci_level * (1 - ci_level) / sum(ok))
     )
   }))
   lag_cov <- colMeans(abs(sweep(object$lag_estimates[ok, , drop = FALSE], 2,

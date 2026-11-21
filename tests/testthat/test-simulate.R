@@ -76,6 +76,13 @@ test_that("the minimum detectable effect is interpolated or flagged", {
   expect_error(mde(c(1, 0), c(0.9, 0.05), 0.8))
 })
 
+test_that("coverage Monte Carlo SE uses the requested confidence level", {
+  d <- sim_small()
+  s <- summary(simulate_dlm(fit_small(), d, n_sim = 2, ci_level = 0.9))
+  n_ok <- s$cumulative$n_ok[1]
+  expect_equal(s$cumulative$coverage_mc_se[1], sqrt(0.9 * 0.1 / n_ok))
+})
+
 test_that("the Brazil reference effect is the published cumulative RR", {
   expect_length(brazil_pm25_effect, 24)
   expect_equal(exp(14 * sum(brazil_pm25_effect)), 1.986, tolerance = 1e-3)
