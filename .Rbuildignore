@@ -5,3 +5,6 @@
 ^\.github$
 ^tests/testthat/_snaps$
 ^data-raw$
+^\.DS_Store$
+^cran-comments\.md$
+^CRAN-SUBMISSION$

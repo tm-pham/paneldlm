@@ -6,7 +6,7 @@ Authors@R:
 Description: Fits distributed lag models of a monthly exposure (for example
     counts of days above a pollution threshold) on area-level count
     outcomes, with a penalized P-spline over the lag dimension fitted by
-    'mgcv::bam()', high-dimensional fixed effects and a population offset.
+    bam() from 'mgcv', high-dimensional fixed effects and a population offset.
     Provides Conley spatial HAC standard errors for the lag coefficients,
     lag-response and cumulative effects, group-specific lag-responses with
     an omnibus heterogeneity test, and attributable fractions and cases by
