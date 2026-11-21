@@ -47,6 +47,10 @@
 #' Statistics* 39(1):53-74.
 #'
 #' @return A list of class `paneldlm_conley`.
+#' @examples
+#' # Count pairs of locations within 200 km as correlated; pass the result to
+#' # fit_dlm(conley = ...).
+#' conley_control(cutoff = 200)
 #' @export
 conley_control <- function(cutoff, lat = "lat", lon = "lon", chunk_size = 1000) {
   stopifnot(is.numeric(cutoff), length(cutoff) == 1, cutoff > 0)

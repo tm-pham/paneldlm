@@ -97,3 +97,13 @@ natural region); see \code{\link[=test_heterogeneity]{test_heterogeneity()}}. A 
 not added: it is absorbed by unit fixed effects when groups are nested in
 units. Add it to \code{covariates} otherwise.
 }
+\examples{
+d <- simulate_panel(n_units = 60, n_months = 48, seed = 1)
+fit <- fit_dlm(d, outcome = "cases",
+               exposure = lag_block("exceed_days", lags = 1:12, k = 6),
+               id = "unit", time = "month",
+               fe = c("unit", "region_year", "region_month"),
+               offset = "population",
+               conley = conley_control(cutoff = 200))
+fit
+}

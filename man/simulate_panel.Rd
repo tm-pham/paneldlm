@@ -11,7 +11,7 @@ simulate_panel(
   log_rr = function(l) 0.004 * exp(-(l - 4)^2/8),
   n_regions = 3,
   rate = 5e-04,
-  seed = 1
+  seed = NULL
 )
 }
 \arguments{
@@ -29,7 +29,7 @@ effects.}
 
 \item{rate}{Baseline cases per person-month.}
 
-\item{seed}{Random seed.}
+\item{seed}{Random seed, or \code{NULL} (default) to use the current RNG state.}
 }
 \value{
 A data frame with columns \code{unit}, \code{region}, \code{month} (Date),

@@ -11,7 +11,7 @@ attributable(
   counterfactual = 0,
   cf_type = c("cap", "set"),
   n_draws = 2000,
-  seed = 123,
+  seed = NULL,
   ci_level = 0.95,
   ci_level_inner = NULL,
   vcov = NULL,
@@ -35,8 +35,8 @@ needed to rebuild the exposure lags, the outcome, the unit id, and the
 
 \item{n_draws}{Number of Monte Carlo draws.}
 
-\item{seed}{Random seed for the draws, or \code{NULL} to use the current RNG
-state.}
+\item{seed}{Random seed for the draws, or \code{NULL} (default) to use the
+current RNG state.}
 
 \item{ci_level}{Confidence level.}
 
@@ -89,6 +89,17 @@ Confidence intervals come from \code{n_draws} draws of the exposure
 coefficients from their multivariate normal distribution (all groups
 jointly when the fit has \code{by}). Observed counts are treated as fixed, so
 the interval reflects uncertainty in \eqn{\gamma} only.
+}
+\examples{
+d <- simulate_panel(n_units = 60, n_months = 48, seed = 1)
+fit <- fit_dlm(d, outcome = "cases",
+               exposure = lag_block("exceed_days", lags = 1:12, k = 6),
+               id = "unit", time = "month",
+               fe = c("unit", "region_year", "region_month"),
+               offset = "population",
+               conley = conley_control(cutoff = 200))
+attributable(fit, d, n_draws = 200, seed = 1)
+attributable(fit, d, by = "year", n_draws = 200, seed = 1)
 }
 \references{
 Gasparrini A, Leone M (2014). Attributable risk from distributed lag

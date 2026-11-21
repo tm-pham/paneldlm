@@ -19,7 +19,8 @@ panel whose true lag-response is known.
 
 ```{r}
 library(paneldlm)
-d <- simulate_panel(n_units = 200, n_months = 96, max_lag = 12, seed = 1)
+set.seed(1)
+d <- simulate_panel(n_units = 200, n_months = 96, max_lag = 12)
 head(d[, c("unit", "region", "month", "population", "exceed_days", "cases")])
 ```
 

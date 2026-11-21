@@ -23,18 +23,27 @@
 #' @param unit_sd SD of log unit-level rates.
 #' @param theta Negative binomial size; `Inf` for Poisson.
 #' @param noise `NULL` or a [noise_control()].
-#' @param seed Random seed.
+#' @param seed Random seed, or `NULL` (default) to use the current RNG state.
 #' @return A data frame with `id`, `admin1`, `month`, `year`, `lat`, `lon`,
 #'   `population`, `days`, `admin1_year`, `admin1_month`, `cases`; the
 #'   expected counts are in attribute `"mu"`.
+#' @examples
+#' d <- simulate_panel(n_units = 60, n_months = 48, seed = 1)
+#' units <- unique(data.frame(id = d$unit, admin1 = d$region,
+#'                            lat = d$lat, lon = d$lon))
+#' population <- unique(data.frame(id = d$unit, population = d$population))
+#' exposure <- data.frame(id = d$unit, month = d$month, days = d$exceed_days)
+#' p <- synthetic_panel(units, population, exposure, rate_per_100k = 50,
+#'                      seed = 1)
+#' head(p)
 #' @export
 synthetic_panel <- function(units, population, exposure, rate_per_100k,
                             unit_sd = 0.5, theta = 6,
-                            noise = noise_control(0.10, 150, 0.5), seed = 1) {
+                            noise = noise_control(0.10, 150, 0.5), seed = NULL) {
   check_columns(units, c("id", "admin1", "lat", "lon"), "Unit columns")
   check_columns(population, c("id", "population"), "Population columns")
   check_columns(exposure, c("id", "month", "days"), "Exposure columns")
-  set.seed(seed)
+  if (!is.null(seed)) set.seed(seed)
   units$id <- as.character(units$id)
   population$id <- as.character(population$id)
   exposure$id <- as.character(exposure$id)
@@ -92,13 +101,25 @@ synthetic_panel <- function(units, population, exposure, rate_per_100k,
 #' @return A list with `power` (the [power_dlm()] table), `mde_scale`,
 #'   `mde_rr`, `exposure` (summary of the exposure contrast), and the
 #'   settings.
+#' @examples
+#' d <- simulate_panel(n_units = 60, n_months = 48, seed = 1)
+#' units <- unique(data.frame(id = d$unit, admin1 = d$region,
+#'                            lat = d$lat, lon = d$lon))
+#' population <- unique(data.frame(id = d$unit, population = d$population))
+#' exposure <- data.frame(id = d$unit, month = d$month, days = d$exceed_days)
+#' # Use a hundred or more replicates per scale in practice.
+#' ps <- power_screen(units, population, exposure, rate_per_100k = 50,
+#'                    lags = 1:12, effect = rep(0.004, 12), scales = c(0, 1),
+#'                    n_sim = 2, conley_km = 200, seed = 1)
+#' ps$power
+#' ps$exposure
 #' @export
 power_screen <- function(units, population, exposure, rate_per_100k,
                          lags = 1:24, k = 6, effect = brazil_pm25_effect,
                          scales = c(0.5, 1, 2), n_sim = 50, per = 14,
                          unit_sd = 0.5, theta = 6,
                          noise = noise_control(0.10, 150, 0.5),
-                         conley_km = 300, cores = 1, seed = 1,
+                         conley_km = 300, cores = 1, seed = NULL,
                          verbose = FALSE) {
   if (length(effect) != length(lags)) {
     stop("`effect` needs one value per lag.", call. = FALSE)

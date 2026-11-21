@@ -24,6 +24,17 @@
 #'   `pct_change_upper`. `cumulative_effect()` adds `n_lags` and
 #'   `avg_rr`, `avg_rr_lower`, `avg_rr_upper`, `avg_pct_change`,
 #'   `avg_pct_change_lower`, `avg_pct_change_upper`.
+#' @examples
+#' d <- simulate_panel(n_units = 60, n_months = 48, seed = 1)
+#' fit <- fit_dlm(d, outcome = "cases",
+#'                exposure = lag_block("exceed_days", lags = 1:12, k = 6),
+#'                id = "unit", time = "month",
+#'                fe = c("unit", "region_year", "region_month"),
+#'                offset = "population",
+#'                conley = conley_control(cutoff = 200))
+#' # Rate ratios for 14 more exceedance days in a month
+#' lag_response(fit, scale = 14)
+#' cumulative_effect(fit, scale = 14)
 #' @export
 lag_response <- function(fit, block = NULL, scale = 1, ci_level = 0.95,
                          vcov = NULL) {
@@ -135,6 +146,14 @@ block_parts <- function(fit, block, vcov) {
 #'   `p_value`, `Q_stat`, `Q_df`, `Q_p_value`, `tau2_DL`, `I2`), with the
 #'   per-group cumulative log rate ratios and variances in attribute
 #'   `"groups"`.
+#' @examples
+#' d <- simulate_panel(n_units = 60, n_months = 48, seed = 1)
+#' fit_by <- fit_dlm(d, outcome = "cases",
+#'                   exposure = lag_block("exceed_days", lags = 1:12, k = 6),
+#'                   id = "unit", time = "month",
+#'                   fe = c("unit", "region_year", "region_month"),
+#'                   offset = "population", by = "region")
+#' test_heterogeneity(fit_by)
 #' @export
 test_heterogeneity <- function(fit, reference = 1, vcov = NULL) {
   terms <- fit$exposure$terms

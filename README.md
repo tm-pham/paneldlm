@@ -44,6 +44,7 @@ one row per unit and month:
 
 ``` r
 library(paneldlm)
+set.seed(1)
 d <- simulate_panel()
 head(d[, c("unit", "region", "month", "population", "exceed_days", "cases")])
 #>   unit   region      month population exceed_days cases

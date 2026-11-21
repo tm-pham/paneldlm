@@ -17,7 +17,7 @@ simulate_dlm(
   af_draws = 200,
   ci_level = 0.95,
   cores = 1,
-  seed = 1,
+  seed = NULL,
   verbose = FALSE
 )
 
@@ -55,7 +55,9 @@ record their coverage.}
 \item{cores}{Number of parallel worker processes (a socket cluster; the
 workers use the installed version of paneldlm).}
 
-\item{seed}{Base seed; replicate \code{r} uses \code{seed + r}.}
+\item{seed}{Base seed; replicate \code{r} uses \code{seed + r}. If \code{NULL} (default),
+the base seed is drawn from the current RNG state, so calling
+\code{\link[=set.seed]{set.seed()}} first makes the simulation reproducible.}
 
 \item{verbose}{Print progress.}
 
@@ -92,6 +94,18 @@ The true cumulative effect is \eqn{s \sum_l \beta(l)} per unit of
 exposure. With \code{attributable = TRUE}, the true attributable cases of a
 replicate are \eqn{\sum_i Y_i (1 - e^{-s \sum_l \beta(l) X_{i,t-l}})}
 (counterfactual: no exposure), the quantity \code{\link[=attributable]{attributable()}} estimates.
+}
+\examples{
+d <- simulate_panel(n_units = 60, n_months = 48, seed = 1)
+fit <- fit_dlm(d, outcome = "cases",
+               exposure = lag_block("exceed_days", lags = 1:12, k = 6),
+               id = "unit", time = "month",
+               fe = c("unit", "region_year", "region_month"),
+               offset = "population",
+               conley = conley_control(cutoff = 200))
+# Use a few hundred replicates in practice.
+sim <- simulate_dlm(fit, d, n_sim = 3, seed = 1)
+summary(sim)
 }
 \seealso{
 \code{\link[=power_dlm]{power_dlm()}}, \code{\link[=noise_control]{noise_control()}}

@@ -26,6 +26,21 @@ test_that("replicates are reproducible and differ between seeds", {
   expect_false(isTRUE(all.equal(a$results$estimate, c$results$estimate)))
 })
 
+test_that("without a seed, set.seed() makes simulations reproducible", {
+  d <- sim_small()
+  set.seed(11)
+  a <- simulate_dlm(fit_small(), d, n_sim = 2)
+  set.seed(11)
+  b <- simulate_dlm(fit_small(), d, n_sim = 2)
+  expect_equal(a$results$estimate, b$results$estimate)
+
+  set.seed(3)
+  p1 <- simulate_panel(n_units = 20, n_months = 24)
+  set.seed(3)
+  p2 <- simulate_panel(n_units = 20, n_months = 24)
+  expect_equal(p1, p2)
+})
+
 test_that("a supplied effect is planted and checked", {
   d <- sim_small()
   eff <- rep(0.002, 12)

@@ -41,7 +41,9 @@
 #' @param ci_level Confidence level used for coverage.
 #' @param cores Number of parallel worker processes (a socket cluster; the
 #'   workers use the installed version of paneldlm).
-#' @param seed Base seed; replicate `r` uses `seed + r`.
+#' @param seed Base seed; replicate `r` uses `seed + r`. If `NULL` (default),
+#'   the base seed is drawn from the current RNG state, so calling
+#'   [set.seed()] first makes the simulation reproducible.
 #' @param verbose Print progress.
 #'
 #' @return An object of class `paneldlm_sim`: a list with `results` (one row
@@ -50,14 +52,26 @@
 #'   (replicates x lags), the truth, and the settings. Use `summary()` for
 #'   bias, standard-error calibration, coverage and power.
 #' @seealso [power_dlm()], [noise_control()]
+#' @examples
+#' d <- simulate_panel(n_units = 60, n_months = 48, seed = 1)
+#' fit <- fit_dlm(d, outcome = "cases",
+#'                exposure = lag_block("exceed_days", lags = 1:12, k = 6),
+#'                id = "unit", time = "month",
+#'                fe = c("unit", "region_year", "region_month"),
+#'                offset = "population",
+#'                conley = conley_control(cutoff = 200))
+#' # Use a few hundred replicates in practice.
+#' sim <- simulate_dlm(fit, d, n_sim = 3, seed = 1)
+#' summary(sim)
 #' @export
 simulate_dlm <- function(fit, data, n_sim = 200, effect = NULL,
                          effect_scale = 1, theta = NULL, noise = NULL,
                          attributable = FALSE, af_draws = 200,
-                         ci_level = 0.95, cores = 1, seed = 1,
+                         ci_level = 0.95, cores = 1, seed = NULL,
                          verbose = FALSE) {
   # Evaluate arguments now: the replicate function is sent to parallel
   # workers, where unevaluated promises cannot be resolved.
+  if (is.null(seed)) seed <- draw_seed()
   force(seed); force(theta); force(effect_scale); force(attributable)
   force(af_draws); force(ci_level); force(noise)
   if (!is.null(fit$spec$by)) {
@@ -185,6 +199,9 @@ simulate_dlm <- function(fit, data, n_sim = 200, effect = NULL,
 #' @param rho Month-to-month autocorrelation.
 #' @param lat,lon Coordinate columns of the data.
 #' @return A list of class `paneldlm_noise`.
+#' @examples
+#' # Pass the result to simulate_dlm(noise = ...).
+#' noise_control(sd = 0.15, range_km = 200, rho = 0.5)
 #' @export
 noise_control <- function(sd = 0.2, range_km = 100, rho = 0.5,
                           lat = "lat", lon = "lon") {
@@ -323,6 +340,9 @@ print.paneldlm_sim <- function(x, ...) print(summary(x), ...)
 #' @param scales Effect scales to simulate (1 = `effect` as given).
 #' @param per Exposure increment for reporting rate ratios (e.g. 14 days).
 #' @param target Power level defining the minimum detectable effect.
+#' @param seed Base seed passed to [simulate_dlm()]. All scales use the same
+#'   seed (common random numbers), which makes the power curve smoother. If
+#'   `NULL` (default), it is drawn once from the current RNG state.
 #' @param ... Passed to [simulate_dlm()] (`theta`, `noise`, `cores`, ...).
 #'
 #' @return A data frame with one row per scale: `effect_scale`,
@@ -332,13 +352,26 @@ print.paneldlm_sim <- function(x, ...) print(summary(x), ...)
 #'   `"mde_scale"` and `"mde_rr"`, and `"mde_status"` is `"interpolated"`,
 #'   `"upper_bound"` (the smallest scale run already reached `target`) or
 #'   `"not_reached"` (no scale reached it; `mde_scale` is `NA`).
+#' @examples
+#' d <- simulate_panel(n_units = 60, n_months = 48, seed = 1)
+#' fit <- fit_dlm(d, outcome = "cases",
+#'                exposure = lag_block("exceed_days", lags = 1:12, k = 6),
+#'                id = "unit", time = "month",
+#'                fe = c("unit", "region_year", "region_month"),
+#'                offset = "population",
+#'                conley = conley_control(cutoff = 200))
+#' # Use a hundred or more replicates per scale in practice.
+#' pw <- power_dlm(fit, d, scales = c(0, 1, 2), n_sim = 3, per = 14, seed = 1)
+#' pw
+#' attr(pw, "mde_rr")
 #' @export
 power_dlm <- function(fit, data, effect = NULL, scales = c(0, 0.5, 1, 1.5, 2),
-                      n_sim = 100, per = 1, target = 0.8, ...) {
+                      n_sim = 100, per = 1, target = 0.8, seed = NULL, ...) {
   scales <- sort(unique(scales))
+  if (is.null(seed)) seed <- draw_seed()
   rows <- lapply(scales, function(s) {
     sm <- summary(simulate_dlm(fit, data, n_sim = n_sim, effect = effect,
-                               effect_scale = s, ...))
+                               effect_scale = s, seed = seed, ...))
     cum <- sm$cumulative
     out <- data.frame(effect_scale = s, true_cum_rr = exp(per * cum$truth[1]),
                       n_ok = cum$n_ok[1])

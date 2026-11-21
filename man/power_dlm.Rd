@@ -12,6 +12,7 @@ power_dlm(
   n_sim = 100,
   per = 1,
   target = 0.8,
+  seed = NULL,
   ...
 )
 }
@@ -33,6 +34,10 @@ each lag of the exposure block. Default: the lag-response estimated by
 \item{per}{Exposure increment for reporting rate ratios (e.g. 14 days).}
 
 \item{target}{Power level defining the minimum detectable effect.}
+
+\item{seed}{Base seed passed to \code{\link[=simulate_dlm]{simulate_dlm()}}. All scales use the same
+seed (common random numbers), which makes the power curve smoother. If
+\code{NULL} (default), it is drawn once from the current RNG state.}
 
 \item{...}{Passed to \code{\link[=simulate_dlm]{simulate_dlm()}} (\code{theta}, \code{noise}, \code{cores}, ...).}
 }
@@ -60,4 +65,17 @@ says which case applies.
 Typical use: fit the model of interest to a candidate country's panel
 (the estimate itself does not matter), then ask whether it could detect
 the effect found elsewhere, e.g. \code{effect = brazil_pm25_effect}.
+}
+\examples{
+d <- simulate_panel(n_units = 60, n_months = 48, seed = 1)
+fit <- fit_dlm(d, outcome = "cases",
+               exposure = lag_block("exceed_days", lags = 1:12, k = 6),
+               id = "unit", time = "month",
+               fe = c("unit", "region_year", "region_month"),
+               offset = "population",
+               conley = conley_control(cutoff = 200))
+# Use a hundred or more replicates per scale in practice.
+pw <- power_dlm(fit, d, scales = c(0, 1, 2), n_sim = 3, per = 14, seed = 1)
+pw
+attr(pw, "mde_rr")
 }

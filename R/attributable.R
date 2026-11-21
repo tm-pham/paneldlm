@@ -37,8 +37,8 @@
 #' @param cf_type `"cap"`: exposures above `counterfactual` are lowered to it
 #'   (default); `"set"`: every lag is set to `counterfactual`.
 #' @param n_draws Number of Monte Carlo draws.
-#' @param seed Random seed for the draws, or `NULL` to use the current RNG
-#'   state.
+#' @param seed Random seed for the draws, or `NULL` (default) to use the
+#'   current RNG state.
 #' @param ci_level Confidence level.
 #' @param ci_level_inner Optional second, narrower confidence level (for
 #'   example 0.80) for plots with inner and outer intervals.
@@ -62,10 +62,20 @@
 #' Gasparrini A, Leone M (2014). Attributable risk from distributed lag
 #' models. *BMC Medical Research Methodology* 14:55.
 #' \doi{10.1186/1471-2288-14-55}
+#' @examples
+#' d <- simulate_panel(n_units = 60, n_months = 48, seed = 1)
+#' fit <- fit_dlm(d, outcome = "cases",
+#'                exposure = lag_block("exceed_days", lags = 1:12, k = 6),
+#'                id = "unit", time = "month",
+#'                fe = c("unit", "region_year", "region_month"),
+#'                offset = "population",
+#'                conley = conley_control(cutoff = 200))
+#' attributable(fit, d, n_draws = 200, seed = 1)
+#' attributable(fit, d, by = "year", n_draws = 200, seed = 1)
 #' @export
 attributable <- function(fit, data, by = NULL, counterfactual = 0,
                          cf_type = c("cap", "set"), n_draws = 2000,
-                         seed = 123, ci_level = 0.95, ci_level_inner = NULL,
+                         seed = NULL, ci_level = 0.95, ci_level_inner = NULL,
                          vcov = NULL, rows = NULL) {
   cf_type <- match.arg(cf_type)
   spec <- fit$spec

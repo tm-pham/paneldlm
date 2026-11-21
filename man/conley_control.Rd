@@ -54,6 +54,11 @@ month of a unit correlate with every month of each unit within the cutoff,
 and reduces the cost from \eqn{O(N^2)} to \eqn{O(M^2)} for \eqn{M} locations.
 Negative eigenvalues of the result are set to zero.
 }
+\examples{
+# Count pairs of locations within 200 km as correlated; pass the result to
+# fit_dlm(conley = ...).
+conley_control(cutoff = 200)
+}
 \references{
 Conley TG (1999). GMM estimation with cross sectional dependence.
 \emph{Journal of Econometrics} 92(1):1-45.

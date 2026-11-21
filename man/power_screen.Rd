@@ -20,7 +20,7 @@ power_screen(
   noise = noise_control(0.1, 150, 0.5),
   conley_km = 300,
   cores = 1,
-  seed = 1,
+  seed = NULL,
   verbose = FALSE
 )
 }
@@ -58,7 +58,7 @@ grouping, e.g. state), \code{lat}, \code{lon}.}
 
 \item{cores}{Parallel workers for \code{\link[=simulate_dlm]{simulate_dlm()}}.}
 
-\item{seed}{Random seed.}
+\item{seed}{Random seed, or \code{NULL} (default) to use the current RNG state.}
 
 \item{verbose}{Print progress.}
 }
@@ -84,4 +84,17 @@ the same overdispersion and noise, and refits the model.
 Summary statistics of the exposure contrast are returned as well: the
 share of unit-months with any exposure in their lag window and the
 expected cases in those unit-months. These are what drive power.
+}
+\examples{
+d <- simulate_panel(n_units = 60, n_months = 48, seed = 1)
+units <- unique(data.frame(id = d$unit, admin1 = d$region,
+                           lat = d$lat, lon = d$lon))
+population <- unique(data.frame(id = d$unit, population = d$population))
+exposure <- data.frame(id = d$unit, month = d$month, days = d$exceed_days)
+# Use a hundred or more replicates per scale in practice.
+ps <- power_screen(units, population, exposure, rate_per_100k = 50,
+                   lags = 1:12, effect = rep(0.004, 12), scales = c(0, 1),
+                   n_sim = 2, conley_km = 200, seed = 1)
+ps$power
+ps$exposure
 }

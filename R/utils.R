@@ -1,5 +1,10 @@
 `%||%` <- function(a, b) if (is.null(a)) b else a
 
+# Base seed drawn from the current RNG stream, so that set.seed() before a
+# call makes it reproducible. Kept well below .Machine$integer.max to leave
+# room for seed + replicate number.
+draw_seed <- function() sample.int(1e9, 1)
+
 # Lower-case ASCII label safe for use inside a model term name:
 # "Mata Atlântica + Pampa" -> "mata_atlantica_pampa".
 clean_label <- function(x) {

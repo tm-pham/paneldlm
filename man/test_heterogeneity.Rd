@@ -35,3 +35,12 @@ each group's \eqn{\theta_g} as an independent estimate with variance
 \eqn{w^\top V_{gg} w}.
 }
 }
+\examples{
+d <- simulate_panel(n_units = 60, n_months = 48, seed = 1)
+fit_by <- fit_dlm(d, outcome = "cases",
+                  exposure = lag_block("exceed_days", lags = 1:12, k = 6),
+                  id = "unit", time = "month",
+                  fe = c("unit", "region_year", "region_month"),
+                  offset = "population", by = "region")
+test_heterogeneity(fit_by)
+}

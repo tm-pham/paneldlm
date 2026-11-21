@@ -54,6 +54,15 @@
 #'       smoothing parameters, fitting time.}
 #'     \item{`model`}{The slimmed `bam` fit, if `keep_model = TRUE`.}
 #'   }
+#' @examples
+#' d <- simulate_panel(n_units = 60, n_months = 48, seed = 1)
+#' fit <- fit_dlm(d, outcome = "cases",
+#'                exposure = lag_block("exceed_days", lags = 1:12, k = 6),
+#'                id = "unit", time = "month",
+#'                fe = c("unit", "region_year", "region_month"),
+#'                offset = "population",
+#'                conley = conley_control(cutoff = 200))
+#' fit
 #' @export
 fit_dlm <- function(data, outcome, exposure, id, time,
                     fe = id, covariates = character(),
@@ -306,6 +315,16 @@ coef.paneldlm <- function(object, ...) object$coefficients
 #' @param ... Unused.
 #' @return A covariance matrix. For `"conley"` it covers the exposure
 #'   coefficients only.
+#' @examples
+#' d <- simulate_panel(n_units = 60, n_months = 48, seed = 1)
+#' fit <- fit_dlm(d, outcome = "cases",
+#'                exposure = lag_block("exceed_days", lags = 1:12, k = 6),
+#'                id = "unit", time = "month",
+#'                fe = c("unit", "region_year", "region_month"),
+#'                offset = "population",
+#'                conley = conley_control(cutoff = 200))
+#' dim(vcov(fit))                  # Conley, exposure coefficients only
+#' dim(vcov(fit, type = "bayes"))  # all model coefficients
 #' @export
 vcov.paneldlm <- function(object, type = NULL, ...) {
   object$vcov[[resolve_vcov_type(object, type)]]

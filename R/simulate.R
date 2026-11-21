@@ -14,7 +14,7 @@
 #'   effects.
 #' @param n_regions Number of regions.
 #' @param rate Baseline cases per person-month.
-#' @param seed Random seed.
+#' @param seed Random seed, or `NULL` (default) to use the current RNG state.
 #'
 #' @return A data frame with columns `unit`, `region`, `month` (Date),
 #'   `year`, `lat`, `lon`, `population`, `exceed_days`, `temp`, `cases`, and
@@ -26,8 +26,8 @@
 #' head(d)
 simulate_panel <- function(n_units = 300, n_months = 120, max_lag = 12,
                            log_rr = function(l) 0.004 * exp(-(l - 4)^2 / 8),
-                           n_regions = 3, rate = 5e-4, seed = 1) {
-  set.seed(seed)
+                           n_regions = 3, rate = 5e-4, seed = NULL) {
+  if (!is.null(seed)) set.seed(seed)
   region <- sample(seq_len(n_regions), n_units, replace = TRUE)
   units <- data.frame(
     unit = sprintf("u%03d", seq_len(n_units)),

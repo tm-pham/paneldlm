@@ -26,3 +26,7 @@ AR(1) process over months with autocorrelation \code{rho}. It is centred so
 that it does not change the mean rate. Residual dependence of this kind is
 what Conley standard errors are meant to handle.
 }
+\examples{
+# Pass the result to simulate_dlm(noise = ...).
+noise_control(sd = 0.15, range_km = 200, rho = 0.5)
+}

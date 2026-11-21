@@ -12,7 +12,7 @@ synthetic_panel(
   unit_sd = 0.5,
   theta = 6,
   noise = noise_control(0.1, 150, 0.5),
-  seed = 1
+  seed = NULL
 )
 }
 \arguments{
@@ -33,7 +33,7 @@ grouping, e.g. state), \code{lat}, \code{lon}.}
 
 \item{noise}{\code{NULL} or a \code{\link[=noise_control]{noise_control()}}.}
 
-\item{seed}{Random seed.}
+\item{seed}{Random seed, or \code{NULL} (default) to use the current RNG state.}
 }
 \value{
 A data frame with \code{id}, \code{admin1}, \code{month}, \code{year}, \code{lat}, \code{lon},
@@ -54,4 +54,14 @@ Default heterogeneity and overdispersion are calibrated on Brazilian TB
 notifications, 2003-2023: the within-state SD of log municipal rates is
 about 0.5, and the negative binomial size at municipality-month level
 about 6.
+}
+\examples{
+d <- simulate_panel(n_units = 60, n_months = 48, seed = 1)
+units <- unique(data.frame(id = d$unit, admin1 = d$region,
+                           lat = d$lat, lon = d$lon))
+population <- unique(data.frame(id = d$unit, population = d$population))
+exposure <- data.frame(id = d$unit, month = d$month, days = d$exceed_days)
+p <- synthetic_panel(units, population, exposure, rate_per_100k = 50,
+                     seed = 1)
+head(p)
 }
