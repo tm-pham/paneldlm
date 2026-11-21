@@ -19,7 +19,7 @@ summarize the lag-response.
 }
 }
 \author{
-\strong{Maintainer}: Thi Mui Pham \email{tmpham791@gmail.com}
+\strong{Maintainer}: Thi Mui Pham \email{mui.k.pham@gmail.com}
 
 }
 \keyword{internal}
