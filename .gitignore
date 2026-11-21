@@ -8,3 +8,4 @@ results*
 *.pdf
 *.png
 !man/figures/README-*.png
+~$*
