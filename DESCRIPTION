@@ -2,7 +2,7 @@ Package: paneldlm
 Title: Penalized Distributed Lag Models for Area-Level Count Panels
 Version: 0.1.0
 Authors@R: 
-    person("Thi Mui", "Pham", , "tmpham791@gmail.com", role = c("aut", "cre"))
+    person("Thi Mui", "Pham", , "mui.k.pham@gmail.com", role = c("aut", "cre"))
 Description: Fits distributed lag models of a monthly exposure (for example
     counts of days above a pollution threshold) on area-level count
     outcomes, with a penalized P-spline over the lag dimension fitted by
