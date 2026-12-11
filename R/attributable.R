@@ -47,9 +47,12 @@
 #'   to use. By default, the rows used in the fit, so that attributable cases
 #'   and fractions refer to the same unit-months as the model (rows dropped
 #'   from the fit for a missing covariate or lagged covariate are left out
-#'   too). This requires `data` to be the data frame passed to [fit_dlm()];
-#'   if its number of rows differs, all rows with an observed outcome and
-#'   complete exposure lags are used, with a warning.
+#'   too). This requires `data` to be the data frame passed to [fit_dlm()].
+#'   If its number of rows differs (for example a panel loaded before the
+#'   sample restrictions applied for the fit), a warning is given and the
+#'   rows are chosen as the fit would have: units that were in the fit, with
+#'   complete model inputs (outcome, offset, fixed effects, covariates,
+#'   weights and lagged covariates) and complete exposure lags.
 #'
 #' @return A data frame with one row per reporting group: the `by` columns,
 #'   `n_obs`, `n_obs_dropped`, `cases_observed`, `cases_exposed`,
@@ -89,9 +92,10 @@ attributable <- function(fit, data, by = NULL, counterfactual = 0,
     } else {
       warning("`data` has ", nrow(data), " rows but the fit was based on ",
               fit$fit_info$n_rows_data, ", so the rows used in the fit ",
-              "cannot be identified. Using all rows with an observed outcome ",
-              "and complete exposure lags; pass `rows` to select them.",
-              call. = FALSE)
+              "cannot be identified. Using the rows of units in the fit with ",
+              "complete model inputs and exposure lags; pass `rows` to ",
+              "select them.", call. = FALSE)
+      rows <- fit_like_rows(fit, data)
     }
   }
 
@@ -235,4 +239,22 @@ attributable <- function(fit, data, by = NULL, counterfactual = 0,
   out$vcov_type <- type
   attr(out, "attributable_draws") <- an_draws
   out
+}
+
+# Rows of `data` that the fit would have used: units in the fit (when
+# recorded) with complete model inputs. Exposure lags are checked later.
+fit_like_rows <- function(fit, data) {
+  spec <- fit$spec
+  inputs <- intersect(c(spec$outcome, spec$offset, spec$fe, spec$covariates,
+                        spec$weights, spec$by), names(data))
+  ok <- stats::complete.cases(data[, inputs, drop = FALSE])
+  for (blk in spec$lagged_covariates) {
+    X <- tryCatch(block_lag_matrix(blk, data, spec$id, spec$time),
+                  error = function(e) NULL)
+    if (!is.null(X)) ok <- ok & stats::complete.cases(X)
+  }
+  if (!is.null(fit$fit_info$units)) {
+    ok <- ok & as.character(data[[spec$id]]) %in% fit$fit_info$units
+  }
+  which(ok)
 }

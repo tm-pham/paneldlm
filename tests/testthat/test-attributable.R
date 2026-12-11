@@ -39,6 +39,28 @@ test_that("data that differ from the fit's data give a warning", {
                  "cannot be identified")
 })
 
+test_that("a larger panel is restricted to the fitted units and complete rows", {
+  # As when the fit used a cleaned panel (some units dropped) but the
+  # attributable fractions are computed on the panel before cleaning.
+  d <- sim_small()
+  d$cov <- stats::rnorm(nrow(d))
+  d$cov[c(500, 1500, 2500)] <- NA
+  dropped <- c("u001", "u002")
+  d_fit <- d[!d$unit %in% dropped, ]
+  fit <- fit_dlm(d_fit, outcome = "cases",
+                 exposure = lag_block("exceed_days", lags = 1:12, k = 6),
+                 covariates = "cov", id = "unit", time = "month",
+                 fe = c("unit", "region_year", "region_month"),
+                 offset = "population")
+  ref <- attributable(fit, d_fit, n_draws = 50, seed = 1)
+  expect_warning(a <- attributable(fit, d, n_draws = 50, seed = 1),
+                 "cannot be identified")
+  expect_equal(a$n_obs, fit$fit_info$n_obs)
+  expect_equal(a$cases_observed, ref$cases_observed)
+  expect_equal(a$attributable_cases, ref$attributable_cases)
+  expect_equal(a$af_pct_lower, ref$af_pct_lower)
+})
+
 test_that("denominators nest: AF <= AFE (unit ever) <= AFE", {
   d <- sim_small()
   # Make exposure rarer so the three denominators differ.

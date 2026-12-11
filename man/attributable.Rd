@@ -49,9 +49,12 @@ example 0.80) for plots with inner and outer intervals.}
 to use. By default, the rows used in the fit, so that attributable cases
 and fractions refer to the same unit-months as the model (rows dropped
 from the fit for a missing covariate or lagged covariate are left out
-too). This requires \code{data} to be the data frame passed to \code{\link[=fit_dlm]{fit_dlm()}};
-if its number of rows differs, all rows with an observed outcome and
-complete exposure lags are used, with a warning.}
+too). This requires \code{data} to be the data frame passed to \code{\link[=fit_dlm]{fit_dlm()}}.
+If its number of rows differs (for example a panel loaded before the
+sample restrictions applied for the fit), a warning is given and the
+rows are chosen as the fit would have: units that were in the fit, with
+complete model inputs (outcome, offset, fixed effects, covariates,
+weights and lagged covariates) and complete exposure lags.}
 }
 \value{
 A data frame with one row per reporting group: the \code{by} columns,

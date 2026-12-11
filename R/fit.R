@@ -189,6 +189,8 @@ fit_dlm <- function(data, outcome, exposure, id, time,
     n_obs = length(model$y),
     n_rows_data = nrow(data),
     used_rows = used_rows,
+    # Units in the fit, so attributable() can restrict other data to them.
+    units = unique(as.character(data[[id]][used_rows])),
     deviance_explained = summary_dev_expl(model),
     smoothing_parameters = model$sp,
     edf_exposure = exposure_edf(model, exp_terms),
