@@ -17,6 +17,7 @@ fit_dlm(
   by = NULL,
   family = stats::poisson(),
   conley = NULL,
+  scpc = NULL,
   weights = NULL,
   nthreads = 1,
   keep_model = TRUE,
@@ -55,6 +56,10 @@ lag-responses.}
 \item{conley}{\code{NULL} (default) or a \code{\link[=conley_control]{conley_control()}} for Conley spatial
 HAC standard errors on the exposure coefficients.}
 
+\item{scpc}{\code{NULL} (default) or a \code{\link[=scpc_control]{scpc_control()}} for SCPC / C-SCPC
+confidence intervals for the average exposure effect; see
+\code{\link[=scpc_effect]{scpc_effect()}}.}
+
 \item{weights}{Optional name of a prior-weights column.}
 
 \item{nthreads}{Passed to \code{bam()}.}
@@ -75,6 +80,8 @@ An object of class \code{paneldlm}, with components:
 group to its model term and coefficient names.}
 \item{\code{lagged_covariates}}{The lagged covariate blocks and their terms.}
 \item{\code{spec}}{Column names and settings used.}
+\item{\code{scpc}}{SCPC / C-SCPC results when requested (log rate ratio
+per unit of exposure; use \code{\link[=scpc_effect]{scpc_effect()}}).}
 \item{\code{fit_info}}{Rows used, fitted means, deviance explained,
 smoothing parameters, fitting time.}
 \item{\code{model}}{The slimmed \code{bam} fit, if \code{keep_model = TRUE}.}

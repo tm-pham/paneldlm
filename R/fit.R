@@ -34,6 +34,9 @@
 #'   `mgcv::nb()`.
 #' @param conley `NULL` (default) or a [conley_control()] for Conley spatial
 #'   HAC standard errors on the exposure coefficients.
+#' @param scpc `NULL` (default) or a [scpc_control()] for SCPC / C-SCPC
+#'   confidence intervals for the average exposure effect; see
+#'   [scpc_effect()].
 #' @param weights Optional name of a prior-weights column.
 #' @param nthreads Passed to `bam()`.
 #' @param keep_model Keep the (slimmed) `bam` object in the result. The
@@ -50,6 +53,8 @@
 #'       group to its model term and coefficient names.}
 #'     \item{`lagged_covariates`}{The lagged covariate blocks and their terms.}
 #'     \item{`spec`}{Column names and settings used.}
+#'     \item{`scpc`}{SCPC / C-SCPC results when requested (log rate ratio
+#'       per unit of exposure; use [scpc_effect()]).}
 #'     \item{`fit_info`}{Rows used, fitted means, deviance explained,
 #'       smoothing parameters, fitting time.}
 #'     \item{`model`}{The slimmed `bam` fit, if `keep_model = TRUE`.}
@@ -67,7 +72,8 @@
 fit_dlm <- function(data, outcome, exposure, id, time,
                     fe = id, covariates = character(),
                     lagged_covariates = list(), offset = NULL, by = NULL,
-                    family = stats::poisson(), conley = NULL, weights = NULL,
+                    family = stats::poisson(), conley = NULL, scpc = NULL,
+                    weights = NULL,
                     nthreads = 1, keep_model = TRUE,
                     verbose = FALSE) {
   call <- match.call()
@@ -83,11 +89,15 @@ fit_dlm <- function(data, outcome, exposure, id, time,
   if (!is.null(conley) && !inherits(conley, "paneldlm_conley")) {
     stop("`conley` must be NULL or a conley_control().", call. = FALSE)
   }
+  if (!is.null(scpc) && !inherits(scpc, "paneldlm_scpc")) {
+    stop("`scpc` must be NULL or a scpc_control().", call. = FALSE)
+  }
 
   data <- as.data.frame(data)
   rownames(data) <- NULL
   check_columns(data, c(outcome, id, time, fe, covariates, offset, by, weights,
-                        if (!is.null(conley)) c(conley$lat, conley$lon)))
+                        if (!is.null(conley)) c(conley$lat, conley$lon),
+                        if (!is.null(scpc)) c(scpc$lat, scpc$lon)))
   for (f in fe) data[[f]] <- droplevels(as.factor(data[[f]]))
 
   # --- Exposure block(s) ---------------------------------------------------
@@ -168,20 +178,38 @@ fit_dlm <- function(data, outcome, exposure, id, time,
   )
 
   exp_coefs <- unlist(exp_terms$coef_names)
-  if (!is.null(conley)) {
-    if (verbose) message("Computing Conley spatial HAC covariance")
-    X_blk <- do.call(cbind, lapply(exp_terms$term, function(tm) {
+  scpc_res <- NULL
+  if (!is.null(conley) || !is.null(scpc)) {
+    X_raw <- do.call(cbind, lapply(exp_terms$term, function(tm) {
       matrix(as.numeric(unclass(model$model[[tm]])), nrow = length(model$y))
     }))
-    X_blk <- partial_out_exposure(model, X_blk, fe = fe,
+    X_blk <- partial_out_exposure(model, X_raw, fe = fe,
                                   covariates = covariates,
                                   lc_terms = lc_terms$term,
                                   lc_blocks = lagged_covariates)
+  }
+  if (!is.null(conley)) {
+    if (verbose) message("Computing Conley spatial HAC covariance")
     vc$conley <- conley_vcov(
       model, exp_coefs, X_blk,
       lat = data[[conley$lat]][used_rows],
       lon = data[[conley$lon]][used_rows],
       control = conley
+    )
+  }
+  if (!is.null(scpc)) {
+    if (verbose) message("Computing SCPC / C-SCPC intervals")
+    exp_pen <- lapply(exp_terms$term, block_penalty, model = model,
+                      block = exposure)
+    scpc_res <- scpc_fit(
+      model, X_blk, exp_terms, exposure,
+      lat = data[[scpc$lat]][used_rows], lon = data[[scpc$lon]][used_rows],
+      control = scpc,
+      residualize = function(V) {
+        residualize_all(model, V, X_raw, exp_pen, fe = fe,
+                        covariates = covariates, lc_terms = lc_terms$term,
+                        lc_blocks = lagged_covariates)
+      }
     )
   }
 
@@ -208,13 +236,15 @@ fit_dlm <- function(data, outcome, exposure, id, time,
     list(
       coefficients = cf[all_coef_names],
       vcov = vc,
+      scpc = scpc_res,
       exposure = list(block = exposure, terms = exp_terms),
       lagged_covariates = list(blocks = stats::setNames(lagged_covariates,
                                                         lc_names),
                                terms = lc_terms),
       spec = list(outcome = outcome, id = id, time = time, fe = fe,
                   covariates = covariates, offset = offset, by = by,
-                  weights = weights, conley = conley, family = family,
+                  weights = weights, conley = conley, scpc = scpc,
+                  family = family,
                   nthreads = nthreads, lagged_covariates = lagged_covariates,
                   formula = fml),
       fit_info = fit_info,
@@ -303,6 +333,10 @@ print.paneldlm <- function(x, ...) {
   cat("  Exposure SEs:", if (!is.null(x$vcov$conley))
     sprintf("Conley spatial HAC (cutoff %g km)", attr(x$vcov$conley, "cutoff_km"))
     else "Bayesian posterior (Vp)", "\n")
+  if (!is.null(x$scpc)) {
+    cat("  SCPC / C-SCPC intervals: rho_max",
+        paste(unique(x$scpc$rho_max), collapse = ", "), "(see scpc_effect())\n")
+  }
   invisible(x)
 }
 

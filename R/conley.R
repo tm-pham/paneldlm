@@ -75,10 +75,37 @@ conley_control <- function(cutoff, lat = "lat", lon = "lon", chunk_size = 1000) 
 # projection (Frisch-Waugh).
 partial_out_exposure <- function(model, X_blk, fe, covariates, lc_terms,
                                  lc_blocks, tol = 1e-10, max_iter = 10000) {
-  mf <- model$model
-  w <- as.numeric(model$weights)
-  n <- nrow(X_blk)
+  nf <- nonfe_design(model, fe, covariates, lc_terms, lc_blocks)
+  all_cols <- weighted_demean(cbind(X_blk, nf$C), nf$groups, nf$w, tol, max_iter)
+  Zf <- all_cols[, seq_len(ncol(X_blk)), drop = FALSE]
+  if (is.null(nf$C)) return(Zf)
 
+  Cf <- all_cols[, -seq_len(ncol(X_blk)), drop = FALSE]
+  penalized_residuals(Zf, Cf, block_diag(nf$pen), nf$w)
+}
+
+# Columns V (model-frame rows) residualized on ALL model terms, exposure
+# included, by the fit's weighted penalized projection
+#   M V = V - X (X'WX + S)^- X'W V   (fixed effects absorbed exactly).
+# Used by C-SCPC. `exp_pen` holds one penalty matrix (sp * S, or zeros for an
+# unpenalized basis) per exposure term, in the column order of X_blk.
+residualize_all <- function(model, V, X_blk, exp_pen, fe, covariates, lc_terms,
+                            lc_blocks, tol = 1e-10, max_iter = 10000) {
+  nf <- nonfe_design(model, fe, covariates, lc_terms, lc_blocks)
+  q <- ncol(V)
+  all_cols <- weighted_demean(cbind(V, X_blk, nf$C), nf$groups, nf$w, tol,
+                              max_iter)
+  penalized_residuals(all_cols[, seq_len(q), drop = FALSE],
+                      all_cols[, -seq_len(q), drop = FALSE],
+                      block_diag(c(exp_pen, nf$pen)), nf$w)
+}
+
+# Non-fixed-effect columns other than the exposure (covariates, lagged
+# covariates) with their penalties (fitted sp * S for "ps" blocks, zero
+# otherwise), the fixed-effect groups and the working weights.
+nonfe_design <- function(model, fe, covariates, lc_terms, lc_blocks) {
+  mf <- model$model
+  n <- nrow(mf)
   C <- NULL
   pen <- list()
   if (length(covariates) > 0) {
@@ -91,29 +118,28 @@ partial_out_exposure <- function(model, X_blk, fe, covariates, lc_terms,
     Cj <- unclass(mf[[lc_terms[j]]])
     Cj <- matrix(as.numeric(Cj), nrow = n)
     C <- cbind(C, Cj)
-    blk <- lc_blocks[[j]]
-    pen[[length(pen) + 1]] <- if (blk$basis == "ps") {
-      model$sp[[lc_terms[j]]] * blk$S
-    } else {
-      matrix(0, ncol(Cj), ncol(Cj))
-    }
+    pen[[length(pen) + 1]] <- block_penalty(model, lc_terms[j], lc_blocks[[j]])
   }
-
   # Fixed effects; without any, the intercept is the only one.
   groups <- if (length(fe) > 0) {
     lapply(fe, function(f) as.integer(droplevels(as.factor(mf[[f]]))))
   } else {
     list(rep(1L, n))
   }
-  all_cols <- weighted_demean(cbind(X_blk, C), groups, w, tol, max_iter)
-  Zf <- all_cols[, seq_len(ncol(X_blk)), drop = FALSE]
-  if (is.null(C)) return(Zf)
+  list(C = C, pen = pen, groups = groups, w = as.numeric(model$weights))
+}
 
-  Cf <- all_cols[, -seq_len(ncol(X_blk)), drop = FALSE]
-  P <- block_diag(pen)
-  A <- crossprod(Cf, w * Cf) + P
-  b <- crossprod(Cf, w * Zf)
-  Zf - Cf %*% (pseudo_inverse(A) %*% b)
+# Fitted penalty of a lag-block term: sp * S for a P-spline, zero for ns.
+block_penalty <- function(model, term, block) {
+  if (block$basis == "ps") model$sp[[term]] * block$S else
+    matrix(0, block$k, block$k)
+}
+
+# Weighted penalized least-squares residuals of Y (FE-demeaned) on the
+# FE-demeaned columns X with penalty P.
+penalized_residuals <- function(Y, X, P, w) {
+  A <- crossprod(X, w * X) + P
+  Y - X %*% (pseudo_inverse(A) %*% crossprod(X, w * Y))
 }
 
 # Weighted residuals of the columns of X after projecting onto the dummy
