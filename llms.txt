@@ -1,4 +1,4 @@
-# paneldlm
+# paneldlm [![paneldlm website](reference/figures/logo-light.svg)](https://tm-pham.github.io/paneldlm/)
 
 Penalized distributed lag models for monthly area-level count panels:
 the modelling core of the wildfire PM_(2.5) and tuberculosis analysis in
