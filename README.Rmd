@@ -50,6 +50,35 @@ package.
 remotes::install_local("path/to/paneldlm")
 ```
 
+## Main functions
+
+| Function | Purpose |
+|---|---|
+| `lag_block()` | exposure or confounder lag specification and basis |
+| `add_lags()`, `lag_matrix()` | lagged columns, matched on (unit, month) |
+| `fit_dlm()` | fit the model; `by =` for group-specific effects |
+| `conley_control()` | Conley spatial HAC settings |
+| `lag_response()`, `cumulative_effect()` | effects with confidence intervals |
+| `test_heterogeneity()` | omnibus Wald test, Cochran's Q, I² across groups |
+| `attributable()` | attributable cases, AF, AF in the exposed |
+| `plot_lag_response()` | ggplot of a lag-response |
+| `simulate_dlm()`, `noise_control()` | simulate outcomes on the real data under a known effect: bias, SE calibration, CI coverage |
+| `power_dlm()` | power and minimum detectable effect for a panel |
+| `brazil_pm25_effect` | lag-response of the Brazil main model, as a reference effect |
+
+## Validation
+
+The method was validated by a simulation study on the real Brazil panel
+(fire-affected states, main-model specification). It keeps the observed
+exposure, population and covariates, replaces the TB counts with counts
+simulated under a known PM<sub>2.5</sub> effect, and refits the model to each simulated
+data set. Because the true effect is known, this measures type I error, bias
+and coverage of the Bayesian and Conley intervals, and coverage of the
+attributable-case intervals, with and without overdispersion and correlated
+noise. The results are reported in the supplementary material of the paper;
+the simulation code needs the Brazil panel, which is not distributed, and is
+kept outside this package.
+
 ## Example
 
 `simulate_panel()` returns a simulated panel with a known lag-response, one
@@ -102,35 +131,6 @@ af[, c("year", "cases_observed", "attributable_cases", "af_pct", "afe_pct")]
 ```
 
 See `vignette("paneldlm")` for a full walk-through.
-
-## Main functions
-
-| Function | Purpose |
-|---|---|
-| `lag_block()` | exposure or confounder lag specification and basis |
-| `add_lags()`, `lag_matrix()` | lagged columns, matched on (unit, month) |
-| `fit_dlm()` | fit the model; `by =` for group-specific effects |
-| `conley_control()` | Conley spatial HAC settings |
-| `lag_response()`, `cumulative_effect()` | effects with confidence intervals |
-| `test_heterogeneity()` | omnibus Wald test, Cochran's Q, I² across groups |
-| `attributable()` | attributable cases, AF, AF in the exposed |
-| `plot_lag_response()` | ggplot of a lag-response |
-| `simulate_dlm()`, `noise_control()` | simulate outcomes on the real data under a known effect: bias, SE calibration, CI coverage |
-| `power_dlm()` | power and minimum detectable effect for a panel |
-| `brazil_pm25_effect` | lag-response of the Brazil main model, as a reference effect |
-
-## Validation
-
-The method was validated by a simulation study on the real Brazil panel
-(fire-affected states, main-model specification). It keeps the observed
-exposure, population and covariates, replaces the TB counts with counts
-simulated under a known PM<sub>2.5</sub> effect, and refits the model to each simulated
-data set. Because the true effect is known, this measures type I error, bias
-and coverage of the Bayesian and Conley intervals, and coverage of the
-attributable-case intervals, with and without overdispersion and correlated
-noise. The results are reported in the supplementary material of the paper;
-the simulation code needs the Brazil panel, which is not distributed, and is
-kept outside this package.
 
 ## References
 
