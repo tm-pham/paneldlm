@@ -1,0 +1,35 @@
+url: https://tm-pham.github.io/paneldlm/
+template:
+  bootstrap: 5
+
+reference:
+- title: Lag specification
+  contents:
+  - lag_block
+  - lag_matrix
+- title: Fitting
+  contents:
+  - fit_dlm
+  - conley_control
+  - scpc_control
+  - vcov.paneldlm
+- title: Effects
+  contents:
+  - lag_response
+  - scpc_effect
+  - test_heterogeneity
+  - plot_lag_response
+- title: Attributable cases
+  contents:
+  - attributable
+- title: Simulation and power
+  contents:
+  - simulate_dlm
+  - noise_control
+  - power_dlm
+  - power_screen
+- title: Example data
+  contents:
+  - simulate_panel
+  - synthetic_panel
+  - brazil_pm25_effect

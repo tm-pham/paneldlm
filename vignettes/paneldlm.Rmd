@@ -68,7 +68,7 @@ fixed effects are ordinary factor terms.
 
 ## Lag-response and cumulative effect
 
-```{r}
+```{r, fig.alt = "Rate ratio for 10 more exceedance days at each lag from 1 to 12 months, with a 95% confidence band; the rate ratio rises above 1 over the first months and returns towards 1 at longer lags."}
 lr <- lag_response(fit, scale = 10)
 head(lr[, c("lag", "rr", "rr_lower", "rr_upper")])
 plot_lag_response(lr)
