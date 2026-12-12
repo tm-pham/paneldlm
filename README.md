@@ -4,21 +4,24 @@
 # paneldlm
 
 <!-- badges: start -->
+
+[![R-CMD-check](https://github.com/tm-pham/paneldlm/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/tm-pham/paneldlm/actions/workflows/R-CMD-check.yaml)
 <!-- badges: end -->
 
 Penalized distributed lag models for monthly area-level count panels:
-the modelling core of the wildfire PM<sub>2.5</sub> and tuberculosis analysis in
-Brazil ([preprint](https://doi.org/10.64898/2026.07.01.26356762)),
-packaged so that the same analysis can be run for other countries,
-exposures and outcomes.
+the modelling core of the wildfire PM<sub>2.5</sub> and tuberculosis
+analysis in Brazil
+([preprint](https://doi.org/10.64898/2026.07.01.26356762)), packaged so
+that the same analysis can be run for other countries, exposures and
+outcomes.
 
 Given a panel with one row per unit (e.g. municipality) and month, the
 package
 
 - fits a distributed lag model of a monthly exposure (e.g. days above a
-  PM<sub>2.5</sub> threshold) with a penalized P-spline over the lag dimension,
-  high-dimensional fixed effects, lagged confounders and a population
-  offset, using `mgcv::bam()`;
+  PM<sub>2.5</sub> threshold) with a penalized P-spline over the lag
+  dimension, high-dimensional fixed effects, lagged confounders and a
+  population offset, using `mgcv::bam()`;
 - computes Conley spatial HAC standard errors for the lag coefficients;
 - returns lag-responses, cumulative and average per-month effects;
 - fits group-specific lag-responses (e.g. by biome) and tests their
@@ -58,10 +61,10 @@ remotes::install_github("tm-pham/paneldlm")
 The method was validated by a simulation study on the real Brazil panel
 (fire-affected states, main-model specification). It keeps the observed
 exposure, population and covariates, replaces the TB counts with counts
-simulated under a known PM<sub>2.5</sub> effect, and refits the model to each
-simulated data set. Because the true effect is known, this measures type
-I error, bias and coverage of the Bayesian and Conley intervals, and
-coverage of the attributable-case intervals, with and without
+simulated under a known PM<sub>2.5</sub> effect, and refits the model to
+each simulated data set. Because the true effect is known, this measures
+type I error, bias and coverage of the Bayesian and Conley intervals,
+and coverage of the attributable-case intervals, with and without
 overdispersion and correlated noise. The results are reported in the
 supplementary material of the paper; the simulation code needs the
 Brazil panel, which is not distributed, and is kept outside this

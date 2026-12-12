@@ -19,6 +19,7 @@ knitr::opts_chunk$set(
 # paneldlm
 
 <!-- badges: start -->
+[![R-CMD-check](https://github.com/tm-pham/paneldlm/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/tm-pham/paneldlm/actions/workflows/R-CMD-check.yaml)
 <!-- badges: end -->
 
 Penalized distributed lag models for monthly area-level count panels: the
