@@ -9,3 +9,5 @@ results*
 *.png
 !man/figures/README-*.png
 ~$*
+paneldlm.Rcheck/
+*.tar.gz
