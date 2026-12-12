@@ -52,8 +52,14 @@
 #' @export
 scpc_control <- function(rho_max = 0.03, q_max = 60, conditional = TRUE,
                          ci_level = 0.95, lat = "lat", lon = "lon") {
-  stopifnot(is.numeric(rho_max), all(rho_max > 0 & rho_max < 1),
-            q_max >= 1, ci_level > 0, ci_level < 1)
+  if (!is.numeric(rho_max) || length(rho_max) == 0 || anyNA(rho_max) ||
+      any(rho_max <= 0 | rho_max >= 1)) {
+    stop("`rho_max` must be one or more numbers strictly between 0 and 1.",
+         call. = FALSE)
+  }
+  stopifnot(length(q_max) == 1, is.finite(q_max), q_max >= 1,
+            length(ci_level) == 1, is.finite(ci_level),
+            ci_level > 0, ci_level < 1)
   structure(
     list(rho_max = rho_max, q_max = as.integer(q_max),
          conditional = isTRUE(conditional), ci_level = ci_level,

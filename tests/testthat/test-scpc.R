@@ -89,6 +89,9 @@ test_that("residualizing on all model terms uses the inverse penalized Hessian",
 
 test_that("scpc_control() validates and scpc_effect() needs SCPC results", {
   expect_error(scpc_control(rho_max = 1.5))
+  expect_error(scpc_control(rho_max = numeric(0)), "rho_max")
+  expect_error(scpc_control(rho_max = NA_real_), "rho_max")
+  expect_error(scpc_control(q_max = integer(0)))
   expect_error(scpc_effect(fit_small()), "no SCPC results")
   expect_error(fit_dlm(sim_small(), outcome = "cases",
                        exposure = lag_block("exceed_days", lags = 1:12, k = 6),
