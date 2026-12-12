@@ -16,7 +16,7 @@ knitr::opts_chunk$set(
 )
 ```
 
-# paneldlm
+# paneldlm <a href="https://tm-pham.github.io/paneldlm/"><picture><source media="(prefers-color-scheme: dark)" srcset="man/figures/logo.svg"><img src="man/figures/logo-light.svg" align="right" height="139" alt="paneldlm website" /></picture></a>
 
 <!-- badges: start -->
 [![R-CMD-check](https://github.com/tm-pham/paneldlm/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/tm-pham/paneldlm/actions/workflows/R-CMD-check.yaml)

@@ -1,7 +1,7 @@
 
 <!-- README.md is generated from README.Rmd. Please edit that file -->
 
-# paneldlm
+# paneldlm <a href="https://tm-pham.github.io/paneldlm/"><picture><source media="(prefers-color-scheme: dark)" srcset="man/figures/logo.svg"><img src="man/figures/logo-light.svg" align="right" height="139" alt="paneldlm website" /></picture></a>
 
 <!-- badges: start -->
 

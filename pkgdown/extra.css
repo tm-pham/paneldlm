@@ -1,0 +1,4 @@
+/* The README's light/dark logo duplicates the logo pkgdown puts in the header. */
+.page-header h1 picture {
+  display: none;
+}
