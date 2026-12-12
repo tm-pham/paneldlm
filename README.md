@@ -34,7 +34,7 @@ package.
 
 ``` r
 # install.packages("remotes")
-remotes::install_local("path/to/paneldlm")
+remotes::install_github("tm-pham/paneldlm")
 ```
 
 ## Main functions
