@@ -213,12 +213,16 @@ fit_dlm <- function(data, outcome, exposure, id, time,
     )
   }
 
+  used_ids <- as.character(data[[id]][used_rows])
   fit_info <- list(
     n_obs = length(model$y),
     n_rows_data = nrow(data),
     used_rows = used_rows,
-    # Units in the fit, so attributable() can restrict other data to them.
-    units = unique(as.character(data[[id]][used_rows])),
+    # Units and months of the rows used, so attributable() can find them in
+    # other data: unit as index into `units`, month as month_index().
+    units = unique(used_ids),
+    used_unit = match(used_ids, unique(used_ids)),
+    used_month = month_index(data[[time]][used_rows]),
     deviance_explained = summary_dev_expl(model),
     smoothing_parameters = model$sp,
     edf_exposure = exposure_edf(model, exp_terms),

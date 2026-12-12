@@ -33,10 +33,12 @@ test_that("by default the rows match those used in the fit", {
   expect_gt(all_rows$n_obs, a$n_obs)
 })
 
-test_that("data that differ from the fit's data give a warning", {
+test_that("data missing some fitted unit-months give a warning", {
   d <- sim_small()
-  expect_warning(attributable(fit_small(), d[-1, ], n_draws = 20),
-                 "cannot be identified")
+  fit <- fit_small()
+  used <- fit$fit_info$used_rows[1]
+  expect_warning(attributable(fit, d[-used, ], n_draws = 20),
+                 "unit-months used in the fit")
 })
 
 test_that("a larger panel is restricted to the fitted units and complete rows", {
@@ -53,12 +55,24 @@ test_that("a larger panel is restricted to the fitted units and complete rows", 
                  fe = c("unit", "region_year", "region_month"),
                  offset = "population")
   ref <- attributable(fit, d_fit, n_draws = 50, seed = 1)
-  expect_warning(a <- attributable(fit, d, n_draws = 50, seed = 1),
-                 "cannot be identified")
+  a <- attributable(fit, d, n_draws = 50, seed = 1)
   expect_equal(a$n_obs, fit$fit_info$n_obs)
   expect_equal(a$cases_observed, ref$cases_observed)
   expect_equal(a$attributable_cases, ref$attributable_cases)
   expect_equal(a$af_pct_lower, ref$af_pct_lower)
+  # The rows the fit dropped for a missing covariate stay out even when the
+  # covariate is not in the data.
+  d$cov <- NULL
+  a2 <- attributable(fit, d, n_draws = 50, seed = 1)
+  expect_equal(a2$n_obs, fit$fit_info$n_obs)
+  expect_equal(a2$attributable_cases, ref$attributable_cases)
+
+  # Fits without recorded unit-months fall back to complete model inputs,
+  # and need those inputs in the data.
+  old_fit <- fit
+  old_fit$fit_info$used_month <- NULL
+  expect_error(suppressWarnings(attributable(old_fit, d, n_draws = 20)),
+               "cov")
 })
 
 test_that("denominators nest: AF <= AFE (unit ever) <= AFE", {

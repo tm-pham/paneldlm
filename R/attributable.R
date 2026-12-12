@@ -47,12 +47,11 @@
 #'   to use. By default, the rows used in the fit, so that attributable cases
 #'   and fractions refer to the same unit-months as the model (rows dropped
 #'   from the fit for a missing covariate or lagged covariate are left out
-#'   too). This requires `data` to be the data frame passed to [fit_dlm()].
-#'   If its number of rows differs (for example a panel loaded before the
-#'   sample restrictions applied for the fit), a warning is given and the
-#'   rows are chosen as the fit would have: units that were in the fit, with
-#'   complete model inputs (outcome, offset, fixed effects, covariates,
-#'   weights and lagged covariates) and complete exposure lags.
+#'   too). If `data` has as many rows as the data frame passed to
+#'   [fit_dlm()], it is taken to be that data frame and the fitted rows are
+#'   selected by position. Otherwise (for example a panel loaded before the
+#'   sample restrictions applied for the fit) they are found by unit and
+#'   month, with a warning if some of them are not in `data`.
 #'
 #' @return A data frame with one row per reporting group: the `by` columns,
 #'   `n_obs`, `n_obs_dropped`, `cases_observed`, `cases_exposed`,
@@ -85,18 +84,10 @@ attributable <- function(fit, data, by = NULL, counterfactual = 0,
   blk <- fit$exposure$block
   terms <- fit$exposure$terms
   data <- as.data.frame(data)
-  check_columns(data, c(spec$outcome, spec$id, spec$by, by))
+  check_columns(data, c(spec$outcome, spec$id, spec$time, spec$by, by))
   if (is.null(rows)) {
-    if (nrow(data) == fit$fit_info$n_rows_data) {
-      rows <- fit$fit_info$used_rows
-    } else {
-      warning("`data` has ", nrow(data), " rows but the fit was based on ",
-              fit$fit_info$n_rows_data, ", so the rows used in the fit ",
-              "cannot be identified. Using the rows of units in the fit with ",
-              "complete model inputs and exposure lags; pass `rows` to ",
-              "select them.", call. = FALSE)
-      rows <- fit_like_rows(fit, data)
-    }
+    rows <- if (nrow(data) == fit$fit_info$n_rows_data)
+      fit$fit_info$used_rows else fit_like_rows(fit, data)
   }
 
   # Exposure histories, observed and counterfactual. Lags are built on the
@@ -241,20 +232,37 @@ attributable <- function(fit, data, by = NULL, counterfactual = 0,
   out
 }
 
-# Rows of `data` that the fit would have used: units in the fit (when
-# recorded) with complete model inputs. Exposure lags are checked later.
+# Rows of `data` that the fit used, found by (unit, month). Fits made before
+# these keys were recorded fall back to units in the fit with complete model
+# inputs; exposure lags are checked later.
 fit_like_rows <- function(fit, data) {
   spec <- fit$spec
-  inputs <- intersect(c(spec$outcome, spec$offset, spec$fe, spec$covariates,
-                        spec$weights, spec$by), names(data))
+  info <- fit$fit_info
+  if (!is.null(info$used_month)) {
+    key <- function(u, m) paste(u, m, sep = "_")
+    u <- match(as.character(data[[spec$id]]), info$units)
+    rows <- which(key(u, month_index(data[[spec$time]])) %in%
+                    key(info$used_unit, info$used_month))
+    if (length(rows) < info$n_obs) {
+      warning("`data` contains ", length(rows), " of the ", info$n_obs,
+              " unit-months used in the fit.", call. = FALSE)
+    }
+    return(rows)
+  }
+  warning("This fit does not record which unit-months it used. Using the ",
+          "rows of units in the fit with complete model inputs and exposure ",
+          "lags; refit, or pass `rows` to select them.", call. = FALSE)
+  inputs <- c(spec$outcome, spec$offset, spec$fe, spec$covariates,
+              spec$weights, spec$by)
+  check_columns(data, inputs,
+                "Model inputs needed to find the rows used in the fit")
   ok <- stats::complete.cases(data[, inputs, drop = FALSE])
   for (blk in spec$lagged_covariates) {
-    X <- tryCatch(block_lag_matrix(blk, data, spec$id, spec$time),
-                  error = function(e) NULL)
-    if (!is.null(X)) ok <- ok & stats::complete.cases(X)
+    ok <- ok & stats::complete.cases(block_lag_matrix(blk, data, spec$id,
+                                                      spec$time))
   }
-  if (!is.null(fit$fit_info$units)) {
-    ok <- ok & as.character(data[[spec$id]]) %in% fit$fit_info$units
+  if (!is.null(info$units)) {
+    ok <- ok & as.character(data[[spec$id]]) %in% info$units
   }
   which(ok)
 }
