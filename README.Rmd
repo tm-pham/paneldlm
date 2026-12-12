@@ -80,58 +80,12 @@ noise. The results are reported in the supplementary material of the paper;
 the simulation code needs the Brazil panel, which is not distributed, and is
 kept outside this package.
 
-## Example
+## Getting started
 
-`simulate_panel()` returns a simulated panel with a known lag-response, one
-row per unit and month:
-
-```{r panel}
-library(paneldlm)
-set.seed(1)
-d <- simulate_panel()
-head(d[, c("unit", "region", "month", "population", "exceed_days", "cases")])
-```
-
-Fit the distributed lag model of `exceed_days` over lags 1-12, with Conley
-standard errors:
-
-```{r fit}
-fit <- fit_dlm(
-  d, outcome = "cases",
-  exposure = lag_block("exceed_days", lags = 1:12, k = 6),
-  id = "unit", time = "month",
-  fe = c("unit", "region_year", "region_month"),
-  offset = "population",
-  conley = conley_control(cutoff = 200)
-)
-fit
-```
-
-Lag-specific rate ratios for 14 more exceedance days in a month:
-
-```{r lag-response}
-lr <- lag_response(fit, scale = 14)
-lr[, c("lag", "rr", "rr_lower", "rr_upper")]
-plot_lag_response(lr)
-```
-
-Cumulative effect over lags 1-12:
-
-```{r cumulative}
-cumulative_effect(fit, scale = 14)[, c("rr", "rr_lower", "rr_upper",
-                                        "avg_pct_change")]
-```
-
-Attributable cases and fractions by year, over the unit-months used in the
-fit. The first year (2010) has no complete 12-month exposure history, so it
-is not in the fit:
-
-```{r attributable}
-af <- attributable(fit, d, by = "year")
-af[, c("year", "cases_observed", "attributable_cases", "af_pct", "afe_pct")]
-```
-
-See `vignette("paneldlm")` for a full walk-through.
+`vignette("paneldlm")` walks through a full analysis of a simulated panel:
+fitting the model, lag-responses, cumulative effects, attributable cases,
+group-specific effects and power by simulation. It is also on the
+[package website](https://tm-pham.github.io/paneldlm/articles/paneldlm.html).
 
 ## References
 

@@ -70,98 +70,13 @@ supplementary material of the paper; the simulation code needs the
 Brazil panel, which is not distributed, and is kept outside this
 package.
 
-## Example
+## Getting started
 
-`simulate_panel()` returns a simulated panel with a known lag-response,
-one row per unit and month:
-
-``` r
-library(paneldlm)
-set.seed(1)
-d <- simulate_panel()
-head(d[, c("unit", "region", "month", "population", "exceed_days", "cases")])
-#>   unit   region      month population exceed_days cases
-#> 1 u001 region_A 2010-01-01      16856           0     7
-#> 2 u001 region_A 2010-02-01      16856           0     5
-#> 3 u001 region_A 2010-03-01      16856           0     5
-#> 4 u001 region_A 2010-04-01      16856           0     8
-#> 5 u001 region_A 2010-05-01      16856           1    11
-#> 6 u001 region_A 2010-06-01      16856           3     3
-```
-
-Fit the distributed lag model of `exceed_days` over lags 1-12, with
-Conley standard errors:
-
-``` r
-fit <- fit_dlm(
-  d, outcome = "cases",
-  exposure = lag_block("exceed_days", lags = 1:12, k = 6),
-  id = "unit", time = "month",
-  fe = c("unit", "region_year", "region_month"),
-  offset = "population",
-  conley = conley_control(cutoff = 200)
-)
-fit
-#> <paneldlm fit>
-#>   Outcome: cases | family: poisson | 32,400 rows used (of 36,000)
-#>   Exposure: 'exceed_days', lags 1-12, ps basis (k = 6)
-#>   Fixed effects: unit, region_year, region_month 
-#>   Deviance explained: 93.8%
-#>   Exposure SEs: Conley spatial HAC (cutoff 200 km)
-```
-
-Lag-specific rate ratios for 14 more exceedance days in a month:
-
-``` r
-lr <- lag_response(fit, scale = 14)
-lr[, c("lag", "rr", "rr_lower", "rr_upper")]
-#>    lag       rr  rr_lower rr_upper
-#> 1    1 1.026705 1.0175133 1.035980
-#> 2    2 1.040262 1.0305018 1.050115
-#> 3    3 1.049876 1.0383977 1.061482
-#> 4    4 1.053870 1.0423287 1.065538
-#> 5    5 1.050651 1.0415529 1.059828
-#> 6    6 1.040757 1.0355397 1.046000
-#> 7    7 1.027842 1.0229172 1.032790
-#> 8    8 1.015695 1.0081892 1.023257
-#> 9    9 1.007679 0.9996634 1.015759
-#> 10  10 1.004001 0.9971276 1.010921
-#> 11  11 1.002914 0.9950583 1.010831
-#> 12  12 1.002676 0.9894974 1.016030
-plot_lag_response(lr)
-```
-
-<img src="man/figures/README-lag-response-1.png" width="100%" />
-
-Cumulative effect over lags 1-12:
-
-``` r
-cumulative_effect(fit, scale = 14)[, c("rr", "rr_lower", "rr_upper",
-                                        "avg_pct_change")]
-#>         rr rr_lower rr_upper avg_pct_change
-#> 1 1.372432 1.304273 1.444154       2.673313
-```
-
-Attributable cases and fractions by year, over the unit-months used in
-the fit. The first year (2010) has no complete 12-month exposure
-history, so it is not in the fit:
-
-``` r
-af <- attributable(fit, d, by = "year")
-af[, c("year", "cases_observed", "attributable_cases", "af_pct", "afe_pct")]
-#>   year cases_observed attributable_cases   af_pct  afe_pct
-#> 1 2011          60219           1352.866 2.246577 2.246577
-#> 2 2012          62135           2108.678 3.393704 3.393704
-#> 3 2013          63095           2186.430 3.465299 3.465299
-#> 4 2014          64592           2138.948 3.311474 3.311474
-#> 5 2015          65929           2231.231 3.384293 3.384293
-#> 6 2016          67391           2406.208 3.570518 3.570518
-#> 7 2017          68298           1743.063 2.552143 2.552143
-#> 8 2018          69494           2502.302 3.600745 3.600745
-#> 9 2019          71003           2218.139 3.124008 3.124008
-```
-
-See `vignette("paneldlm")` for a full walk-through.
+`vignette("paneldlm")` walks through a full analysis of a simulated
+panel: fitting the model, lag-responses, cumulative effects,
+attributable cases, group-specific effects and power by simulation. It
+is also on the [package
+website](https://tm-pham.github.io/paneldlm/articles/paneldlm.html).
 
 ## References
 
