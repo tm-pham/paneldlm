@@ -69,7 +69,7 @@ settings.
 }
 \description{
 Estimates the power to detect a given exposure lag-response (by default
-the Brazil wildfire PM2.5 effect) in a country, from its exposure data,
+the Brazil wildfire \ifelse{html}{\out{PM<sub>2.5</sub>}}{\eqn{\mathrm{PM}_{2.5}}{PM2.5}} effect) in a country, from its exposure data,
 population and national notification rate alone:
 \enumerate{
 \item \code{\link[=synthetic_panel]{synthetic_panel()}} builds a unit-month panel without exposure effect;

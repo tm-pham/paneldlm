@@ -3,7 +3,7 @@
 \docType{data}
 \name{brazil_pm25_effect}
 \alias{brazil_pm25_effect}
-\title{Lag-response of wildfire PM2.5 exceedance days on TB notifications, Brazil}
+\title{Lag-response of wildfire \ifelse{html}{\out{PM<sub>2.5</sub>}}{\eqn{\mathrm{PM}_{2.5}}{PM2.5}} exceedance days on TB notifications, Brazil}
 \format{
 A numeric vector of length 24 (lags 1 to 24 months).
 }
@@ -17,7 +17,7 @@ brazil_pm25_effect
 }
 \description{
 Log rate ratio of TB notifications per additional day with GFED
-fire-sourced PM2.5 above 25 µg/m³, at lags of 1 to 24 months, from the
+fire-sourced \ifelse{html}{\out{PM<sub>2.5</sub>}}{\eqn{\mathrm{PM}_{2.5}}{PM2.5}} above 25 µg/m³, at lags of 1 to 24 months, from the
 main model of the Brazil analysis (2003-2023; penalized P-spline, k = 6).
 The cumulative rate ratio per 14 additional days in every month of the lag
 window is \code{exp(14 * sum(brazil_pm25_effect))}, about 1.99.
